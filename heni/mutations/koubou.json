@@ -1,0 +1,3 @@
+[
+  {"file":"koubou.b","find":"def kanji()\n  \"工房\"","name":"koubou answers its kanji","replace":"def kanji()\n  \"\""}
+]

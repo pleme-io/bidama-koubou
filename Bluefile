@@ -1,0 +1,7 @@
+package("bidama-koubou", "0.1.0")
+
+packages("bidamas")
+tool("duckdb")
+catalog("bidamas/CATALOG.md")
+coverage("gen/test-beside.b")
+
