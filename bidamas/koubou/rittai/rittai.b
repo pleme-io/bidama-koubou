@@ -89,14 +89,6 @@ legacy_names("0.1.2", [%w[index_edges koubou::kikagaku::polygon_edges]])
 
 # ── points and directions ────────────────────────────────────────────
 
-def x(p)
-  first(p)
-end
-
-def y(p)
-  second(p)
-end
-
 def z(p)
   p[2]
 end
@@ -129,8 +121,8 @@ rot_axis: Rotation by theta about a unit axis (Rodrigues' formula).
 """
 def rot_axis(axis, theta)
   k = normalize(axis)
-  kx = x(k)
-  ky = y(k)
+  kx = first(k)
+  ky = second(k)
   kz = z(k)
   kmat = [[0, -kz, ky], [kz, 0, -kx], [-ky, kx, 0]]
   madd(
@@ -161,7 +153,7 @@ end
 perpendicular: Some unit vector perpendicular to v.
 """
 def perpendicular(v)
-  trial = if abs(x(v)) < 0.9
+  trial = if abs(first(v)) < 0.9
     [1, 0, 0]
   else
     [0, 1, 0]
@@ -171,10 +163,6 @@ end
 
 def pose(rotation, translation)
   [rotation, translation]
-end
-
-def pose_rotation(p)
-  first(p)
 end
 
 def pose_translation(p)
@@ -191,7 +179,7 @@ end
 
 # waive B0013: `apply` is a builtin rittai also uses, so the prefix stays; koubou::rittai::apply names it too
 def rt_apply(pose, p)
-  vadd(mvmul(pose_rotation(pose), p), pose_translation(pose))
+  vadd(mvmul(first(pose), p), pose_translation(pose))
 end
 
 # waive B0013: `compose` is a builtin rittai also uses, so the prefix stays; koubou::rittai::compose names it too
@@ -199,17 +187,14 @@ end
 rt_compose: First b, then a: rt_apply(rt_compose(a, b), p) == rt_apply(a, rt_apply(b, p)).
 """
 def rt_compose(a, b)
-  pose(
-    matmul(pose_rotation(a), pose_rotation(b)),
-    rt_apply(a, pose_translation(b))
-  )
+  pose(matmul(first(a), first(b)), rt_apply(a, pose_translation(b)))
 end
 
 @doc """
 inverse: The inverse pose. A rotation's inverse is its transpose.
 """
 def inverse(pose)
-  rt = transpose(pose_rotation(pose))
+  rt = transpose(first(pose))
   koubou::rittai::pose(rt, scale(-1, mvmul(rt, pose_translation(pose))))
 end
 
@@ -230,10 +215,6 @@ def mesh(vertices, faces)
   [vertices, faces]
 end
 
-def vertices(m)
-  first(m)
-end
-
 def faces(m)
   m[1]
 end
@@ -250,9 +231,9 @@ def merge(meshes)
 end
 
 def merge_two(a, b)
-  off = size(vertices(a))
+  off = size(first(a))
   mesh(
-    concat_lists(vertices(a), vertices(b)),
+    concat_lists(first(a), first(b)),
     concat_lists(faces(a), map((f) -> map((i) -> i + off, f), faces(b)))
   )
 end
@@ -261,7 +242,7 @@ end
 transform: mesh moved and turned by a pose.
 """
 def transform(pose, m)
-  mesh(map((p) -> rt_apply(pose, p), vertices(m)), faces(m))
+  mesh(map((p) -> rt_apply(pose, p), first(m)), faces(m))
 end
 
 def translate(m, d)
@@ -269,7 +250,7 @@ def translate(m, d)
 end
 
 def face_points(m, f)
-  map((i) -> vertices(m)[i], f)
+  map((i) -> first(m)[i], f)
 end
 
 @doc """
@@ -344,10 +325,10 @@ end
 bounds: smallest axis-aligned box around a mesh.
 """
 def bounds(m)
-  vs = vertices(m)
+  vs = first(m)
   [
-    [min_of(map(x, vs)), min_of(map(y, vs)), min_of(map(z, vs))],
-    [max_of(map(x, vs)), max_of(map(y, vs)), max_of(map(z, vs))]
+    [min_of(map(first, vs)), min_of(map(second, vs)), min_of(map(z, vs))],
+    [max_of(map(first, vs)), max_of(map(second, vs)), max_of(map(z, vs))]
   ]
 end
 
@@ -368,7 +349,7 @@ def directed_edges(m)
 end
 
 def mesh_refusals(m)
-  n = size(vertices(m))
+  n = size(first(m))
   faces = koubou::rittai::faces(m)
   if is_empty(faces)
     [[:rittai_mesh, "the mesh has no faces"]]
@@ -468,7 +449,7 @@ position_key: A position as a key, to a millionth of the unit: two vertices clos
 that are one vertex.
 """
 def position_key(p)
-  "#{to_s(round(x(p) * 1_000_000))},#{to_s(round(y(p) * 1_000_000))},#{to_s(round(z(p) * 1_000_000))}"
+  "#{to_s(round(first(p) * 1_000_000))},#{to_s(round(second(p) * 1_000_000))},#{to_s(round(z(p) * 1_000_000))}"
 end
 
 @doc """
@@ -478,7 +459,7 @@ a seam either closes (the parts were fused properly) or shows as an edge
 shared by more than two faces (they only touch).
 """
 def weld(m)
-  vs = vertices(m)
+  vs = first(m)
   fin = reduce(weld_step, {index: {}, kept: [], count: 0, remap: []}, vs)
   remap = reverse(fin[:remap])
   mesh(reverse(fin[:kept]), map((f) -> map((i) -> remap[i], f), faces(m)))
@@ -510,7 +491,7 @@ drop_faces: The mesh without the faces at the given positions in its face list.
 """
 def drop_faces(m, drop)
   mesh(
-    vertices(m),
+    first(m),
     map(
       (i) -> faces(m)[i],
       filter((i) -> contains(drop, i) == false, indexes(faces(m)))
@@ -922,7 +903,7 @@ end
 # ── STL ──────────────────────────────────────────────────────────────
 
 def point_text(p)
-  "#{to_s(x(p))} #{to_s(y(p))} #{to_s(z(p))}"
+  "#{to_s(first(p))} #{to_s(second(p))} #{to_s(z(p))}"
 end
 
 @doc """
@@ -1044,17 +1025,17 @@ test "broken meshes are refused, each for its own reason"
   b = box(1, 1, 1)
   # The controls: a face removed (open), one face flipped (inconsistent),
   # every face flipped (inward), an index out of range, and no faces at all.
-  open = mesh(vertices(b), rest(faces(b)))
+  open = mesh(first(b), rest(faces(b)))
   assert size(mesh_refusals(open)) >= 1
   flipped = mesh(
-    vertices(b),
+    first(b),
     concat_lists([reverse(first(faces(b)))], rest(faces(b)))
   )
   assert size(mesh_refusals(flipped)) >= 1
-  inward = mesh(vertices(b), map((f) -> reverse(f), faces(b)))
+  inward = mesh(first(b), map((f) -> reverse(f), faces(b)))
   assert map((r) -> r[1], mesh_refusals(inward)) ==
     ["the volume is not positive: the faces are wound inward"]
-  assert size(mesh_refusals(mesh(vertices(b), [[0, 1, 99]]))) == 1
+  assert size(mesh_refusals(mesh(first(b), [[0, 1, 99]]))) == 1
   assert size(mesh_refusals(empty_mesh)) == 1
 end
 
@@ -1080,7 +1061,7 @@ test "parts that only touch are refused; fused, they are one solid"
   assert is_empty(mesh_refusals(fused)) == true
   assert near(volume(fused), 2) == true
   # Welding merges only what coincides: a box welded is the same box.
-  assert size(vertices(weld(a))) == 8
+  assert size(first(weld(a))) == 8
 end
 
 test "STL: one facet per face, with outward normals"
