@@ -29,9 +29,13 @@ use(
     distance_squared
     pi
     polygon_edges
+    px
+    py
     rect_polygon
     region
     region_area
+    region_holes
+    region_outline
     regular_polygon_area
     segments_intersect
     triangle_area
@@ -52,7 +56,6 @@ use(
     is_empty
     remove_at
     rest
-    second
     size
     take_n
   ]
@@ -86,6 +89,14 @@ legacy_names("0.1.2", [%w[index_edges koubou::kikagaku::polygon_edges]])
 
 # ── points and directions ────────────────────────────────────────────
 
+def x(p)
+  p[0]
+end
+
+def y(p)
+  p[1]
+end
+
 def z(p)
   p[2]
 end
@@ -94,7 +105,7 @@ end
 lift: A 2-D point lifted onto the plane z.
 """
 def lift(p, z)
-  [first(p), second(p), z]
+  [px(p), py(p), z]
 end
 
 # ── rotations and poses ──────────────────────────────────────────────
@@ -118,8 +129,8 @@ rot_axis: Rotation by theta about a unit axis (Rodrigues' formula).
 """
 def rot_axis(axis, theta)
   k = normalize(axis)
-  kx = first(k)
-  ky = second(k)
+  kx = x(k)
+  ky = y(k)
   kz = z(k)
   kmat = [[0, -kz, ky], [kz, 0, -kx], [-ky, kx, 0]]
   madd(
@@ -150,7 +161,7 @@ end
 perpendicular: Some unit vector perpendicular to v.
 """
 def perpendicular(v)
-  trial = if abs(first(v)) < 0.9
+  trial = if abs(x(v)) < 0.9
     [1, 0, 0]
   else
     [0, 1, 0]
@@ -160,6 +171,14 @@ end
 
 def pose(rotation, translation)
   [rotation, translation]
+end
+
+def pose_rotation(p)
+  p[0]
+end
+
+def pose_translation(p)
+  p[1]
 end
 
 def identity_pose()
@@ -172,7 +191,7 @@ end
 
 # waive B0013: `apply` is a builtin rittai also uses, so the prefix stays; koubou::rittai::apply names it too
 def rt_apply(pose, p)
-  vadd(mvmul(first(pose), p), second(pose))
+  vadd(mvmul(pose_rotation(pose), p), pose_translation(pose))
 end
 
 # waive B0013: `compose` is a builtin rittai also uses, so the prefix stays; koubou::rittai::compose names it too
@@ -180,15 +199,18 @@ end
 rt_compose: First b, then a: rt_apply(rt_compose(a, b), p) == rt_apply(a, rt_apply(b, p)).
 """
 def rt_compose(a, b)
-  pose(matmul(first(a), first(b)), rt_apply(a, second(b)))
+  pose(
+    matmul(pose_rotation(a), pose_rotation(b)),
+    rt_apply(a, pose_translation(b))
+  )
 end
 
 @doc """
 inverse: The inverse pose. A rotation's inverse is its transpose.
 """
 def inverse(pose)
-  rt = transpose(first(pose))
-  koubou::rittai::pose(rt, scale(-1, mvmul(rt, second(pose))))
+  rt = transpose(pose_rotation(pose))
+  koubou::rittai::pose(rt, scale(-1, mvmul(rt, pose_translation(pose))))
 end
 
 @doc """
@@ -208,6 +230,14 @@ def mesh(vertices, faces)
   [vertices, faces]
 end
 
+def vertices(m)
+  m[0]
+end
+
+def faces(m)
+  m[1]
+end
+
 def empty_mesh()
   mesh([], [])
 end
@@ -220,10 +250,10 @@ def merge(meshes)
 end
 
 def merge_two(a, b)
-  off = size(first(a))
+  off = size(vertices(a))
   mesh(
-    concat_lists(first(a), first(b)),
-    concat_lists(second(a), map((f) -> map((i) -> i + off, f), second(b)))
+    concat_lists(vertices(a), vertices(b)),
+    concat_lists(faces(a), map((f) -> map((i) -> i + off, f), faces(b)))
   )
 end
 
@@ -231,7 +261,7 @@ end
 transform: mesh moved and turned by a pose.
 """
 def transform(pose, m)
-  mesh(map((p) -> rt_apply(pose, p), first(m)), second(m))
+  mesh(map((p) -> rt_apply(pose, p), vertices(m)), faces(m))
 end
 
 def translate(m, d)
@@ -239,7 +269,7 @@ def translate(m, d)
 end
 
 def face_points(m, f)
-  map((i) -> first(m)[i], f)
+  map((i) -> vertices(m)[i], f)
 end
 
 @doc """
@@ -264,7 +294,7 @@ end
 surface_area: total area of all faces.
 """
 def surface_area(m)
-  sum(map((f) -> face_area(m, f), second(m)))
+  sum(map((f) -> face_area(m, f), faces(m)))
 end
 
 # ── volume and centroid ──────────────────────────────────────────────
@@ -280,7 +310,7 @@ end
 volume: enclosed volume of a closed mesh.
 """
 def volume(m)
-  sum(map((f) -> tet_volume(face_points(m, f)), second(m)))
+  sum(map((f) -> tet_volume(face_points(m, f)), faces(m)))
 end
 
 @doc """
@@ -291,7 +321,7 @@ def centroid(m)
   moment = reduce(
     (acc, f) -> centroid_term(acc, face_points(m, f)),
     [0, 0, 0],
-    second(m)
+    faces(m)
   )
   scale(1.0 / v, moment)
 end
@@ -314,10 +344,10 @@ end
 bounds: smallest axis-aligned box around a mesh.
 """
 def bounds(m)
-  vs = first(m)
+  vs = vertices(m)
   [
-    [min_of(map(first, vs)), min_of(map(second, vs)), min_of(map(z, vs))],
-    [max_of(map(first, vs)), max_of(map(second, vs)), max_of(map(z, vs))]
+    [min_of(map(x, vs)), min_of(map(y, vs)), min_of(map(z, vs))],
+    [max_of(map(x, vs)), max_of(map(y, vs)), max_of(map(z, vs))]
   ]
 end
 
@@ -332,14 +362,14 @@ end
 
 def directed_edges(m)
   flat_map(
-    second(m),
+    faces(m),
     (f) -> [edge_key(f[0], f[1]), edge_key(f[1], f[2]), edge_key(f[2], f[0])]
   )
 end
 
 def mesh_refusals(m)
-  n = size(first(m))
-  faces = second(m)
+  n = size(vertices(m))
+  faces = koubou::rittai::faces(m)
   if is_empty(faces)
     [[:rittai_mesh, "the mesh has no faces"]]
   else
@@ -361,7 +391,7 @@ def mesh_refusals(m)
 end
 
 def closed_refusals(m)
-  degenerate = size(filter((f) -> face_area(m, f) <= 1.0e-10, second(m)))
+  degenerate = size(filter((f) -> face_area(m, f) <= 1.0e-10, faces(m)))
   directed = directed_edges(m)
   seen = count_keys(directed)
   present = key_set(seen)
@@ -438,7 +468,7 @@ position_key: A position as a key, to a millionth of the unit: two vertices clos
 that are one vertex.
 """
 def position_key(p)
-  "#{to_s(round(first(p) * 1_000_000))},#{to_s(round(second(p) * 1_000_000))},#{to_s(round(z(p) * 1_000_000))}"
+  "#{to_s(round(x(p) * 1_000_000))},#{to_s(round(y(p) * 1_000_000))},#{to_s(round(z(p) * 1_000_000))}"
 end
 
 @doc """
@@ -448,10 +478,10 @@ a seam either closes (the parts were fused properly) or shows as an edge
 shared by more than two faces (they only touch).
 """
 def weld(m)
-  vs = first(m)
+  vs = vertices(m)
   fin = reduce(weld_step, {index: {}, kept: [], count: 0, remap: []}, vs)
   remap = reverse(fin[:remap])
-  mesh(reverse(fin[:kept]), map((f) -> map((i) -> remap[i], f), second(m)))
+  mesh(reverse(fin[:kept]), map((f) -> map((i) -> remap[i], f), faces(m)))
 end
 
 def weld_step(acc, p)
@@ -480,10 +510,10 @@ drop_faces: The mesh without the faces at the given positions in its face list.
 """
 def drop_faces(m, drop)
   mesh(
-    first(m),
+    vertices(m),
     map(
-      (i) -> second(m)[i],
-      filter((i) -> contains(drop, i) == false, indexes(second(m)))
+      (i) -> faces(m)[i],
+      filter((i) -> contains(drop, i) == false, indexes(faces(m)))
     )
   )
 end
@@ -496,7 +526,10 @@ bottom. These are the two wall faces of edge e of loop l, the edge from
 point e to point e + 1, for a caller fusing a part onto that wall.
 """
 def extrude_wall_faces(r, l, e)
-  sizes = concat_lists([size(first(r))], map((h) -> size(h), second(r)))
+  sizes = concat_lists(
+    [size(region_outline(r))],
+    map((h) -> size(h), region_holes(r))
+  )
   before = sum(take_n(sizes, l))
   [2 * (before + e), 2 * (before + e) + 1]
 end
@@ -554,11 +587,14 @@ end
 region_points: All of a region's points, outline first, and each loop's index range.
 """
 def region_points(r)
-  concat_lists(first(r), flat_map(second(r), (h) -> h))
+  concat_lists(region_outline(r), flat_map(region_holes(r), (h) -> h))
 end
 
 def region_loops(r)
-  sizes = concat_lists([size(first(r))], map((h) -> size(h), second(r)))
+  sizes = concat_lists(
+    [size(region_outline(r))],
+    map((h) -> size(h), region_holes(r))
+  )
   starts = reverse(
     get(
       reduce(
@@ -580,7 +616,7 @@ triangulate: Triangles for a region, or a refusal. Each triangle is counter-cloc
 def triangulate(r)
   pts = region_points(r)
   loops = region_loops(r)
-  holes = sort_by((l) -> -max_of(map((i) -> first(pts[i]), l)), rest(loops))
+  holes = sort_by((l) -> -max_of(map((i) -> px(pts[i]), l)), rest(loops))
   merged = reduce((poly, h) -> bridge(pts, poly, h, holes), first(loops), holes)
   ear_clip(pts, merged)
 end
@@ -607,7 +643,7 @@ end
 def rightmost(pts, loop)
   reduce(
     fn(best, i)
-      if first(pts[i]) > first(pts[best])
+      if px(pts[i]) > px(pts[best])
         i
       else
         best
@@ -842,10 +878,7 @@ def ring(prof, path, frames, i)
   if i == 0 or i == size(path) - 1
     map(
       fn(q)
-        vadd(
-          path[i],
-          vadd(scale(first(q), frame[0]), scale(second(q), frame[1]))
-        )
+        vadd(path[i], vadd(scale(px(q), frame[0]), scale(py(q), frame[1])))
       end,
       prof
     )
@@ -858,7 +891,7 @@ def ring(prof, path, frames, i)
       fn(q)
         onto_mitre(
           path[i],
-          vadd(scale(first(q), fin[0]), scale(second(q), fin[1])),
+          vadd(scale(px(q), fin[0]), scale(py(q), fin[1])),
           tin,
           mitre
         )
@@ -889,14 +922,14 @@ end
 # ── STL ──────────────────────────────────────────────────────────────
 
 def point_text(p)
-  "#{to_s(first(p))} #{to_s(second(p))} #{to_s(z(p))}"
+  "#{to_s(x(p))} #{to_s(y(p))} #{to_s(z(p))}"
 end
 
 @doc """
 stl: ASCII STL: one facet per face, its normal included.
 """
 def stl(m, name)
-  facets = map((f) -> stl_facet(m, f), second(m))
+  facets = map((f) -> stl_facet(m, f), faces(m))
   unlines(["solid #{name}", "#{join(facets, "")}endsolid #{name}"])
 end
 
@@ -923,7 +956,7 @@ test "a box: closed, outward, its volume, surface and centroid"
   assert near(volume(b), 24000) == true
   assert near(surface_area(b), 2 * (20 * 30 + 20 * 40 + 30 * 40)) == true
   assert vector_near(centroid(b), [10, 15, 20]) == true
-  assert size(second(b)) == 12
+  assert size(faces(b)) == 12
 end
 
 test "a drilled plate extrudes to its region's area times its thickness"
@@ -1011,17 +1044,17 @@ test "broken meshes are refused, each for its own reason"
   b = box(1, 1, 1)
   # The controls: a face removed (open), one face flipped (inconsistent),
   # every face flipped (inward), an index out of range, and no faces at all.
-  open = mesh(first(b), rest(second(b)))
+  open = mesh(vertices(b), rest(faces(b)))
   assert size(mesh_refusals(open)) >= 1
   flipped = mesh(
-    first(b),
-    concat_lists([reverse(first(second(b)))], rest(second(b)))
+    vertices(b),
+    concat_lists([reverse(first(faces(b)))], rest(faces(b)))
   )
   assert size(mesh_refusals(flipped)) >= 1
-  inward = mesh(first(b), map((f) -> reverse(f), second(b)))
+  inward = mesh(vertices(b), map((f) -> reverse(f), faces(b)))
   assert map((r) -> r[1], mesh_refusals(inward)) ==
     ["the volume is not positive: the faces are wound inward"]
-  assert size(mesh_refusals(mesh(first(b), [[0, 1, 99]]))) == 1
+  assert size(mesh_refusals(mesh(vertices(b), [[0, 1, 99]]))) == 1
   assert size(mesh_refusals(empty_mesh)) == 1
 end
 
@@ -1047,7 +1080,7 @@ test "parts that only touch are refused; fused, they are one solid"
   assert is_empty(mesh_refusals(fused)) == true
   assert near(volume(fused), 2) == true
   # Welding merges only what coincides: a box welded is the same box.
-  assert size(first(weld(a))) == 8
+  assert size(vertices(weld(a))) == 8
 end
 
 test "STL: one facet per face, with outward normals"

@@ -41,9 +41,12 @@ use(
     midpoint
     pi
     polygon_inside
+    px
+    py
     rect_polygon
     region
     region_area
+    region_outline
     region_refusals
     regular_polygon_area
   ]
@@ -337,7 +340,7 @@ end
 
 def blank_size(part)
   bb = bounding_box(blank_outline(part))
-  [first(bb[1]) - first(bb[0]), second(bb[1]) - second(bb[0])]
+  [px(bb[1]) - px(bb[0]), py(bb[1]) - py(bb[0])]
 end
 
 @doc """
@@ -361,19 +364,19 @@ def blank_entities(part, text_h)
   fp = flat_pattern(part)
   blank = fp[:blank]
   bends = flat_map(fp[:bends], (b) -> bend_entities(b, text_h))
-  bb = bounding_box(second(blank))
+  bb = bounding_box(region_outline(blank))
   lo = bb[0]
   hi = bb[1]
   dims = concat_lists(
     koubou::zumen::dim(
-      [first(lo), second(lo)],
-      [first(hi), second(lo)],
+      [px(lo), py(lo)],
+      [px(hi), py(lo)],
       -(3 * text_h),
       text_h
     ),
     koubou::zumen::dim(
-      [first(hi), second(lo)],
-      [first(hi), second(hi)],
+      [px(hi), py(lo)],
+      [px(hi), py(hi)],
       -(3 * text_h),
       text_h
     )
@@ -456,13 +459,11 @@ def flange_mesh(part, b, f)
   side = f[:side]
   seg = base_edge(b, side)
   out2 = side_out(side)
-  out = [first(out2), second(out2), 0]
+  out = [px(out2), py(out2), 0]
   up = [0, 0, 1]
   along = cross_product(out, up)
-  start = if dot(
-      along,
-      [first(seg[1]) - first(seg[0]), second(seg[1]) - second(seg[0]), 0]
-    ) > 0
+  start = if dot(along, [px(seg[1]) - px(seg[0]), py(seg[1]) - py(seg[0]), 0]) >
+      0
     seg[0]
   else
     seg[1]
@@ -471,7 +472,7 @@ def flange_mesh(part, b, f)
   rot = transpose([out, up, along])
   section = region(flange_section(part, f), [])
   koubou::rittai::transform(
-    koubou::rittai::pose(rot, [first(start), second(start), 0]),
+    koubou::rittai::pose(rot, [px(start), py(start), 0]),
     koubou::rittai::drop_faces(
       koubou::rittai::extrude(section, len),
       koubou::rittai::extrude_wall_faces(section, 0, seam_edge(section))
@@ -484,13 +485,12 @@ seam_edge: The section's edge on the base's side, a = 0 at both ends: where the
 flange meets the base.
 """
 def seam_edge(section)
-  pts = second(section)
+  pts = region_outline(section)
   n = size(pts)
   first(
     filter(
       fn(e)
-        abs(first(pts[e])) < 0.000001 and
-          abs(first(pts[(e + 1) % n])) < 0.000001
+        abs(px(pts[e])) < 0.000001 and abs(px(pts[(e + 1) % n])) < 0.000001
       end,
       range(0, n)
     )
@@ -644,15 +644,15 @@ def sheet_size_refusals(part, rules)
     [
       [
         :kakou_sheet,
-        "#{to_s(part[:name])}: the blank #{to_s(first(s))} x #{to_s(second(s))} fits none of the sheets"
+        "#{to_s(part[:name])}: the blank #{to_s(px(s))} x #{to_s(py(s))} fits none of the sheets"
       ]
     ]
   end
 end
 
 def fits(s, sheet)
-  first(s) <= first(sheet) and second(s) <= second(sheet) or
-    second(s) <= first(sheet) and first(s) <= second(sheet)
+  px(s) <= px(sheet) and py(s) <= py(sheet) or
+    py(s) <= px(sheet) and px(s) <= py(sheet)
 end
 
 @doc """
@@ -663,8 +663,8 @@ gap between them, taking the better of the two orientations.
 """
 def nest_count(s, sheet, gap)
   max(
-    grid(first(s), second(s), first(sheet), second(sheet), gap),
-    grid(second(s), first(s), first(sheet), second(sheet), gap)
+    grid(px(s), py(s), px(sheet), py(sheet), gap),
+    grid(py(s), px(s), px(sheet), py(sheet), gap)
   )
 end
 
@@ -867,8 +867,8 @@ test "a U channel's flat length is the sum of its outside legs less two bend ded
     }
   )
   s = blank_size(u)
-  assert near(first(s), 100) == true
-  assert near(second(s), 100 - 2 * bend_deduction(90, 1.5, 1.5, 0.44)) == true
+  assert near(px(s), 100) == true
+  assert near(py(s), 100 - 2 * bend_deduction(90, 1.5, 1.5, 0.44)) == true
   # No flanges: the blank is the part.
   flat = sheet_part({name: "flat", thickness: 1.5, width: 100, depth: 40})
   assert vector_near(blank_size(flat), [100, 40]) == true
@@ -942,8 +942,8 @@ test "a blank's drawing: outline, holes, one labelled bend line per flange, two 
   )
   assert texts ==
     [
-      koubou::zumen::num(round(first(s) * 10) / 10),
-      koubou::zumen::num(round(second(s) * 10) / 10)
+      koubou::zumen::num(round(px(s) * 10) / 10),
+      koubou::zumen::num(round(py(s) * 10) / 10)
     ]
 end
 

@@ -18,10 +18,20 @@ use("kazu", %i[abs max min mod_positive near sum])
 
 use(
   "koubou/kikagaku",
-  %i[bounding_box circle_polygon midpoint radians rect_polygon]
+  %i[
+    bounding_box
+    circle_polygon
+    midpoint
+    px
+    py
+    radians
+    rect_polygon
+    region_holes
+    region_outline
+  ]
 )
 
-use("koubou/rittai", [:z])
+use("koubou/rittai")
 
 use("maakuappu")
 
@@ -132,8 +142,8 @@ region: A kikagaku region as entities: the outline, and each hole.
 """
 def region(r)
   concat_lists(
-    [polyline(second(r), true, "OUTLINE")],
-    map((h) -> polyline(h, true, "HOLES"), second(r))
+    [polyline(region_outline(r), true, "OUTLINE")],
+    map((h) -> polyline(h, true, "HOLES"), region_holes(r))
   )
 end
 
@@ -146,7 +156,7 @@ def dim(a, b, offset, text_h)
   d = vsub(b, a)
   len = magnitude(d)
   u = scale(1.0 / len, d)
-  nrm = [-second(u), first(u)]
+  nrm = [-py(u), px(u)]
   pa = vadd(a, scale(offset, nrm))
   pb = vadd(b, scale(offset, nrm))
   tick = scale(text_h * 0.4, vadd(u, nrm))
@@ -174,21 +184,14 @@ def table(rows, columns, widths, origin, h)
   flat_map(
     indexes(lines),
     fn(i)
-      table_row(
-        lines[i],
-        widths,
-        [first(origin), second(origin) - i * h * 1.8],
-        h
-      )
+      table_row(lines[i], widths, [px(origin), py(origin) - i * h * 1.8], h)
     end
   )
 end
 
 def table_row(cells, widths, p, h)
   map(
-    fn(j)
-      text([first(p) + sum(take_n(widths, j)), second(p)], h, cells[j], "TEXT")
-    end,
+    (j) -> text([px(p) + sum(take_n(widths, j)), py(p)], h, cells[j], "TEXT"),
     indexes(cells)
   )
 end
@@ -218,7 +221,7 @@ def entity_points(e)
   elsif k == :circle or k == :arc
     c = e[:c]
     r = e[:r]
-    [[first(c) - r, second(c) - r], [first(c) + r, second(c) + r]]
+    [[px(c) - r, py(c) - r], [px(c) + r, py(c) + r]]
   else
     [e[:p], vadd(e[:p], [e[:h] * 0.6 * length(e[:s]), e[:h]])]
   end
@@ -258,21 +261,21 @@ def sheet_entities(sheet)
   bb = bounds(ents)
   lo = bb[0]
   hi = bb[1]
-  w = max(first(hi) - first(lo), 100)
+  w = max(px(hi) - px(lo), 100)
   h = 3.5
   rows = title_rows(sheet[:title])
-  top = second(lo) - 15
+  top = py(lo) - 15
   texts = map(
-    (i) -> text([first(lo), top - i * h * 1.6], h, rows[i], "TEXT"),
+    (i) -> text([px(lo), top - i * h * 1.6], h, rows[i], "TEXT"),
     indexes(rows)
   )
   bottom = top - size(rows) * h * 1.6 - 3
   frame = polyline(
     [
-      [first(lo) - 5, bottom],
-      [first(lo) + w + 5, bottom],
-      [first(lo) + w + 5, top + h + 3],
-      [first(lo) - 5, top + h + 3]
+      [px(lo) - 5, bottom],
+      [px(lo) + w + 5, bottom],
+      [px(lo) + w + 5, top + h + 3],
+      [px(lo) - 5, top + h + 3]
     ],
     true,
     "FRAME"
@@ -294,18 +297,18 @@ project: feature-edge view of a solid.
 """
 def project(p, view)
   if view == :top
-    [first(p), second(p)]
+    [koubou::rittai::x(p), koubou::rittai::y(p)]
   elsif view == :front
-    [first(p), z(p)]
+    [koubou::rittai::x(p), koubou::rittai::z(p)]
   else
-    [second(p), z(p)]
+    [koubou::rittai::y(p), koubou::rittai::z(p)]
   end
 end
 
 def view(mesh, view)
   m = koubou::rittai::weld(mesh)
-  vs = first(m)
-  faces = second(m)
+  vs = koubou::rittai::vertices(m)
+  faces = koubou::rittai::faces(m)
   normals = map((f) -> koubou::rittai::face_normal(m, f), faces)
   table = reduce((acc, i) -> edge_faces(acc, faces[i], i), {}, indexes(faces))
   keys = distinct_keys(faces)
@@ -386,11 +389,11 @@ def dxf(entities)
     [9, "$ACADVER"],
     [1, "AC1009"],
     [9, "$EXTMIN"],
-    [10, num(first(bb[0]))],
-    [20, num(second(bb[0]))],
+    [10, num(px(bb[0]))],
+    [20, num(py(bb[0]))],
     [9, "$EXTMAX"],
-    [10, num(first(bb[1]))],
-    [20, num(second(bb[1]))],
+    [10, num(px(bb[1]))],
+    [20, num(py(bb[1]))],
     [0, "ENDSEC"]
   ]
   ltypes = [
@@ -437,7 +440,7 @@ def dxf(entities)
 end
 
 def xy(code, p)
-  [[code, num(first(p))], [code + 10, num(second(p))], [code + 20, "0"]]
+  [[code, num(px(p))], [code + 10, num(py(p))], [code + 20, "0"]]
 end
 
 def dxf_entity(e)
@@ -510,10 +513,10 @@ end
 
 def svg(entities, margin)
   bb = bounds(entities)
-  x0 = first(bb[0]) - margin
-  y1 = second(bb[1]) + margin
-  w = first(bb[1]) - first(bb[0]) + 2 * margin
-  h = second(bb[1]) - second(bb[0]) + 2 * margin
+  x0 = px(bb[0]) - margin
+  y1 = py(bb[1]) + margin
+  w = px(bb[1]) - px(bb[0]) + 2 * margin
+  h = py(bb[1]) - py(bb[0]) + 2 * margin
   body = join(map((e) -> svg_entity(e, x0, y1), entities), line_break)
   unlines(
     [
@@ -526,11 +529,11 @@ def svg(entities, margin)
 end
 
 def sx(p, x0)
-  num(first(p) - x0)
+  num(px(p) - x0)
 end
 
 def sy(p, y1)
-  num(y1 - second(p))
+  num(y1 - py(p))
 end
 
 def svg_entity(e, x0, y1)
@@ -559,8 +562,8 @@ def svg_arc(e, x0, y1, st)
   r = e[:r]
   a0 = radians(e[:a0])
   a1 = radians(e[:a1])
-  p0 = [first(c) + r * cos(a0), second(c) + r * sin(a0)]
-  p1 = [first(c) + r * cos(a1), second(c) + r * sin(a1)]
+  p0 = [px(c) + r * cos(a0), py(c) + r * sin(a0)]
+  p1 = [px(c) + r * cos(a1), py(c) + r * sin(a1)]
   sweep = mod_positive(e[:a1] - e[:a0], 360)
   large = if sweep > 180
     1
@@ -670,7 +673,7 @@ test "a table: a header, then one line per row, numbers to one decimal"
   assert size(t) == 9
   assert map((e) -> e[:s], take_n(t, 3)) == %w[NAME LENGTH CUT_A]
   assert t[4][:s] == "450"
-  assert near(first(t[5][:p]), 55) == true
+  assert near(px(t[5][:p]), 55) == true
   # The empty case: no rows is the header alone.
   assert size(table([], [:name], [30], [0, 0], 3)) == 1
 end
