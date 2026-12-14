@@ -946,12 +946,8 @@ def region(outline, holes)
   [ccw_polygon(outline), map(cw_polygon, holes)]
 end
 
-def region_holes(r)
-  r[1]
-end
-
 def region_area(r)
-  polygon_area(first(r)) - sum(map(polygon_area, region_holes(r)))
+  polygon_area(first(r)) - sum(map(polygon_area, second(r)))
 end
 
 @doc """
@@ -960,7 +956,7 @@ region_centroid: The area centroid: the outline's, less each hole's, weighted by
 def region_centroid(r)
   parts = concat_lists(
     [[polygon_area(first(r)), centroid(first(r))]],
-    map((h) -> [-polygon_area(h), centroid(h)], region_holes(r))
+    map((h) -> [-polygon_area(h), centroid(h)], second(r))
   )
   a = sum(map((p) -> p[0], parts))
   [
@@ -975,7 +971,7 @@ A hole must lie strictly inside the outline, and no two holes may overlap.
 """
 def region_refusals(r)
   outline = first(r)
-  holes = region_holes(r)
+  holes = second(r)
   small = if size(outline) < 3
     [
       [
@@ -1401,7 +1397,7 @@ test "regions: the empty-holes case, a drilled plate, and its centroid"
   assert near(second(c), 25) == true
   # The stored convention: outline counter-clockwise, holes clockwise.
   assert winding(first(plate)) == 1
-  assert winding(first(region_holes(plate))) == -1
+  assert winding(first(second(plate))) == -1
 end
 
 test "edge distance and gaps measure to the boundary, not the vertices"
