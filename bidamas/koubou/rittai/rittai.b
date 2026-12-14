@@ -52,6 +52,7 @@ use(
     is_empty
     remove_at
     rest
+    second
     size
     take_n
   ]
