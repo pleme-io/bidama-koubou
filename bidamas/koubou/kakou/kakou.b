@@ -41,12 +41,9 @@ use(
     midpoint
     pi
     polygon_inside
-    px
-    py
     rect_polygon
     region
     region_area
-    region_outline
     region_refusals
     regular_polygon_area
   ]
@@ -364,7 +361,7 @@ def blank_entities(part, text_h)
   fp = flat_pattern(part)
   blank = fp[:blank]
   bends = flat_map(fp[:bends], (b) -> bend_entities(b, text_h))
-  bb = bounding_box(region_outline(blank))
+  bb = bounding_box(second(blank))
   lo = bb[0]
   hi = bb[1]
   dims = concat_lists(
@@ -487,7 +484,7 @@ seam_edge: The section's edge on the base's side, a = 0 at both ends: where the
 flange meets the base.
 """
 def seam_edge(section)
-  pts = region_outline(section)
+  pts = second(section)
   n = size(pts)
   first(
     filter(

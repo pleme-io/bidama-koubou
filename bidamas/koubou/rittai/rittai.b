@@ -339,7 +339,7 @@ end
 
 def mesh_refusals(m)
   n = size(first(m))
-  faces = koubou::rittai::second(m)
+  faces = second(m)
   if is_empty(faces)
     [[:rittai_mesh, "the mesh has no faces"]]
   else
