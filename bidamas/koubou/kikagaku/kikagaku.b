@@ -27,11 +27,11 @@ use(
 )
 
 def px(p)
-  p[0]
+  first(p)
 end
 
 def py(p)
-  p[1]
+  second(p)
 end
 
 def distance_squared(a, b)
@@ -926,7 +926,7 @@ def region(outline, holes)
 end
 
 def region_outline(r)
-  r[0]
+  first(r)
 end
 
 def region_holes(r)

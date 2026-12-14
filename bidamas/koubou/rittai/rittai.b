@@ -90,11 +90,11 @@ legacy_names("0.1.2", [%w[index_edges koubou::kikagaku::polygon_edges]])
 # ── points and directions ────────────────────────────────────────────
 
 def x(p)
-  p[0]
+  first(p)
 end
 
 def y(p)
-  p[1]
+  second(p)
 end
 
 def z(p)
@@ -174,7 +174,7 @@ def pose(rotation, translation)
 end
 
 def pose_rotation(p)
-  p[0]
+  first(p)
 end
 
 def pose_translation(p)
@@ -231,7 +231,7 @@ def mesh(vertices, faces)
 end
 
 def vertices(m)
-  m[0]
+  first(m)
 end
 
 def faces(m)
