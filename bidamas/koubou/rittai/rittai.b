@@ -29,13 +29,10 @@ use(
     distance_squared
     pi
     polygon_edges
-    px
-    py
     rect_polygon
     region
     region_area
     region_holes
-    region_outline
     regular_polygon_area
     segments_intersect
     triangle_area
@@ -97,7 +94,7 @@ end
 lift: A 2-D point lifted onto the plane z.
 """
 def lift(p, z)
-  [px(p), py(p), z]
+  [first(p), second(p), z]
 end
 
 # ── rotations and poses ──────────────────────────────────────────────
@@ -507,10 +504,7 @@ bottom. These are the two wall faces of edge e of loop l, the edge from
 point e to point e + 1, for a caller fusing a part onto that wall.
 """
 def extrude_wall_faces(r, l, e)
-  sizes = concat_lists(
-    [size(region_outline(r))],
-    map((h) -> size(h), region_holes(r))
-  )
+  sizes = concat_lists([size(first(r))], map((h) -> size(h), region_holes(r)))
   before = sum(take_n(sizes, l))
   [2 * (before + e), 2 * (before + e) + 1]
 end
@@ -568,14 +562,11 @@ end
 region_points: All of a region's points, outline first, and each loop's index range.
 """
 def region_points(r)
-  concat_lists(region_outline(r), flat_map(region_holes(r), (h) -> h))
+  concat_lists(first(r), flat_map(region_holes(r), (h) -> h))
 end
 
 def region_loops(r)
-  sizes = concat_lists(
-    [size(region_outline(r))],
-    map((h) -> size(h), region_holes(r))
-  )
+  sizes = concat_lists([size(first(r))], map((h) -> size(h), region_holes(r)))
   starts = reverse(
     get(
       reduce(
@@ -597,7 +588,7 @@ triangulate: Triangles for a region, or a refusal. Each triangle is counter-cloc
 def triangulate(r)
   pts = region_points(r)
   loops = region_loops(r)
-  holes = sort_by((l) -> -max_of(map((i) -> px(pts[i]), l)), rest(loops))
+  holes = sort_by((l) -> -max_of(map((i) -> first(pts[i]), l)), rest(loops))
   merged = reduce((poly, h) -> bridge(pts, poly, h, holes), first(loops), holes)
   ear_clip(pts, merged)
 end
@@ -624,7 +615,7 @@ end
 def rightmost(pts, loop)
   reduce(
     fn(best, i)
-      if px(pts[i]) > px(pts[best])
+      if first(pts[i]) > first(pts[best])
         i
       else
         best
@@ -859,7 +850,10 @@ def ring(prof, path, frames, i)
   if i == 0 or i == size(path) - 1
     map(
       fn(q)
-        vadd(path[i], vadd(scale(px(q), frame[0]), scale(py(q), frame[1])))
+        vadd(
+          path[i],
+          vadd(scale(first(q), frame[0]), scale(second(q), frame[1]))
+        )
       end,
       prof
     )
@@ -872,7 +866,7 @@ def ring(prof, path, frames, i)
       fn(q)
         onto_mitre(
           path[i],
-          vadd(scale(px(q), fin[0]), scale(py(q), fin[1])),
+          vadd(scale(first(q), fin[0]), scale(second(q), fin[1])),
           tin,
           mitre
         )

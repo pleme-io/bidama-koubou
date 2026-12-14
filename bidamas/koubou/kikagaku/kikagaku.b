@@ -26,17 +26,9 @@ use(
   ]
 )
 
-def px(p)
-  first(p)
-end
-
-def py(p)
-  second(p)
-end
-
 def distance_squared(a, b)
-  dx = px(a) - px(b)
-  dy = py(a) - py(b)
+  dx = first(a) - first(b)
+  dy = second(a) - second(b)
   dx * dx + dy * dy
 end
 
@@ -48,7 +40,7 @@ def distance(a, b)
 end
 
 def manhattan(a, b)
-  abs(px(a) - px(b)) + abs(py(a) - py(b))
+  abs(first(a) - first(b)) + abs(second(a) - second(b))
 end
 
 @doc """
@@ -57,14 +49,15 @@ midpoint: point halfway between two points.
     midpoint([0, 0], [2, 4]) #=> [1, 2]
 """
 def midpoint(a, b)
-  [(px(a) + px(b)) / 2, (py(a) + py(b)) / 2]
+  [(first(a) + first(b)) / 2, (second(a) + second(b)) / 2]
 end
 
 @doc """
 cross: Twice the signed area — positive for counter-clockwise winding.
 """
 def cross(o, a, b)
-  (px(a) - px(o)) * (py(b) - py(o)) - (py(a) - py(o)) * (px(b) - px(o))
+  (first(a) - first(o)) * (second(b) - second(o)) -
+    (second(a) - second(o)) * (first(b) - first(o))
 end
 
 @doc """
@@ -116,7 +109,8 @@ importing both packages silently keeps whichever it named last — so a plain
     dot_at([0, 0], [1, 0], [0, 1]) #=> 0
 """
 def dot_at(o, a, b)
-  (px(a) - px(o)) * (px(b) - px(o)) + (py(a) - py(o)) * (py(b) - py(o))
+  (first(a) - first(o)) * (first(b) - first(o)) +
+    (second(a) - second(o)) * (second(b) - second(o))
 end
 
 @doc """
@@ -138,7 +132,10 @@ def signed_area(pts)
   s = reduce(
     fn(acc, i)
       acc +
-        (px(pts[i]) * py(pts[(i + 1) % n]) - px(pts[(i + 1) % n]) * py(pts[i]))
+        (
+          first(pts[i]) * second(pts[(i + 1) % n]) -
+          first(pts[(i + 1) % n]) * second(pts[i])
+        )
     end,
     0,
     range(0, n)
@@ -164,10 +161,10 @@ float, and an exact `==` would miss it and then divide by ~0.
     slope([0, 0], [2, 4]) #=> 2
 """
 def slope(a, b)
-  if near(px(a), px(b))
+  if near(first(a), first(b))
     nil
   else
-    (py(b) - py(a)) / (px(b) - px(a))
+    (second(b) - second(a)) / (first(b) - first(a))
   end
 end
 
@@ -179,14 +176,18 @@ representation here, and because no division happens, so integer input gives
 an exact integer line.
 """
 def line_through(a, b)
-  [py(b) - py(a), px(a) - px(b), px(b) * py(a) - px(a) * py(b)]
+  [
+    second(b) - second(a),
+    first(a) - first(b),
+    first(b) * second(a) - first(a) * second(b)
+  ]
 end
 
 @doc """
 line_value: Ax + By + C at p: zero on the line, and its sign tells which side p is on.
 """
 def line_value(line, p)
-  line[0] * px(p) + line[1] * py(p) + line[2]
+  line[0] * first(p) + line[1] * second(p) + line[2]
 end
 
 def on_line(line, p)
@@ -219,7 +220,10 @@ def closest_point_on_segment(p, a, b)
     a
   else
     t = clamp(dot_at(a, b, p) / d2, 0, 1)
-    [px(a) + t * (px(b) - px(a)), py(a) + t * (py(b) - py(a))]
+    [
+      first(a) + t * (first(b) - first(a)),
+      second(a) + t * (second(b) - second(a))
+    ]
   end
 end
 
@@ -235,8 +239,8 @@ def bounding_box(pts)
   if is_empty(pts)
     nil
   else
-    xs = map(px, pts)
-    ys = map(py, pts)
+    xs = map(first, pts)
+    ys = map(second, pts)
     [[min_of(xs), min_of(ys)], [max_of(xs), max_of(ys)]]
   end
 end
@@ -250,8 +254,10 @@ a hand-written rect is as likely to be [top-right, bottom-left] as not.
 def point_in_rect(p, rect)
   a = rect[0]
   b = rect[1]
-  inx = px(p) >= min(px(a), px(b)) and px(p) <= max(px(a), px(b))
-  iny = py(p) >= min(py(a), py(b)) and py(p) <= max(py(a), py(b))
+  inx = first(p) >= min(first(a), first(b)) and
+    first(p) <= max(first(a), first(b))
+  iny = second(p) >= min(second(a), second(b)) and
+    second(p) <= max(second(a), second(b))
   inx and iny
 end
 
@@ -392,14 +398,14 @@ def vertex_centroid(pts)
   if n == 0
     nil
   else
-    [sum(map(px, pts)) / n, sum(map(py, pts)) / n]
+    [sum(map(first, pts)) / n, sum(map(second, pts)) / n]
   end
 end
 
 def shoelace_term(pts, i)
   p = pts[i]
   q = pts[(i + 1) % size(pts)]
-  px(p) * py(q) - px(q) * py(p)
+  first(p) * second(q) - first(q) * second(p)
 end
 
 @doc """
@@ -421,14 +427,15 @@ def centroid(pts)
     n = size(pts)
     cx = reduce(
       fn(acc, i)
-        acc + (px(pts[i]) + px(pts[(i + 1) % n])) * shoelace_term(pts, i)
+        acc + (first(pts[i]) + first(pts[(i + 1) % n])) * shoelace_term(pts, i)
       end,
       0,
       range(0, n)
     )
     cy = reduce(
       fn(acc, i)
-        acc + (py(pts[i]) + py(pts[(i + 1) % n])) * shoelace_term(pts, i)
+        acc +
+          (second(pts[i]) + second(pts[(i + 1) % n])) * shoelace_term(pts, i)
       end,
       0,
       range(0, n)
@@ -471,10 +478,14 @@ it is what makes the division safe: the two endpoints are on opposite sides of
 p's row, so their y values cannot be equal.
 """
 def crosses_ray(p, a, b)
-  if py(a) > py(p) == (py(b) > py(p))
+  if second(a) > second(p) == (second(b) > second(p))
     false
   else
-    px(p) < px(a) + (py(p) - py(a)) * (px(b) - px(a)) / (py(b) - py(a))
+    first(p) <
+      first(a) +
+        (second(p) - second(a)) *
+          (first(b) - first(a)) /
+          (second(b) - second(a))
   end
 end
 
@@ -515,8 +526,8 @@ end
 
 def rotate_point(p, theta)
   [
-    px(p) * cos(theta) - py(p) * sin(theta),
-    px(p) * sin(theta) + py(p) * cos(theta)
+    first(p) * cos(theta) - second(p) * sin(theta),
+    first(p) * sin(theta) + second(p) * cos(theta)
   ]
 end
 
@@ -525,8 +536,11 @@ rotate_point_about: Rotation about an arbitrary centre, expressed as translate-r
 rather than as its own matrix, so there is one rotation formula to be wrong.
 """
 def rotate_point_about(p, centre, theta)
-  r = rotate_point([px(p) - px(centre), py(p) - py(centre)], theta)
-  [px(r) + px(centre), py(r) + py(centre)]
+  r = rotate_point(
+    [first(p) - first(centre), second(p) - second(centre)],
+    theta
+  )
+  [first(r) + first(centre), second(r) + second(centre)]
 end
 
 @doc """
@@ -537,7 +551,7 @@ silent last-wins, so the suffix is what keeps two packages from quietly
 swapping meanings under a caller.
 """
 def translate_polygon(pts, dx, dy)
-  map((p) -> [px(p) + dx, py(p) + dy], pts)
+  map((p) -> [first(p) + dx, second(p) + dy], pts)
 end
 
 @doc """
@@ -545,15 +559,15 @@ scale_polygon: Scaling about the ORIGIN, which moves the shape as well as resizi
 `scale_polygon_about` to resize in place.
 """
 def scale_polygon(pts, k)
-  map((p) -> [px(p) * k, py(p) * k], pts)
+  map((p) -> [first(p) * k, second(p) * k], pts)
 end
 
 def scale_polygon_about(pts, centre, k)
   map(
     fn(p)
       [
-        px(centre) + (px(p) - px(centre)) * k,
-        py(centre) + (py(p) - py(centre)) * k
+        first(centre) + (first(p) - first(centre)) * k,
+        second(centre) + (second(p) - second(centre)) * k
       ]
     end,
     pts
@@ -571,7 +585,8 @@ what lets the wrap below start somewhere and be sure of getting back there.
 def hull_start(pts)
   reduce(
     fn(best, p)
-      if py(p) < py(best) or py(p) == py(best) and px(p) < px(best)
+      if second(p) < second(best) or
+          second(p) == second(best) and first(p) < first(best)
         p
       else
         best
@@ -679,19 +694,19 @@ return. Ask `segments_intersect` if the question is whether they touch at all;
 an overlap touches everywhere and so has no answer here.
 """
 def segment_intersection(p1, p2, p3, p4)
-  r = [px(p2) - px(p1), py(p2) - py(p1)]
-  s = [px(p4) - px(p3), py(p4) - py(p3)]
-  den = px(r) * py(s) - py(r) * px(s)
+  r = [first(p2) - first(p1), second(p2) - second(p1)]
+  s = [first(p4) - first(p3), second(p4) - second(p3)]
+  den = first(r) * second(s) - second(r) * first(s)
   if near(den, 0)
     nil
   else
-    qp = [px(p3) - px(p1), py(p3) - py(p1)]
-    t = (px(qp) * py(s) - py(qp) * px(s)) / den
-    u = (px(qp) * py(r) - py(qp) * px(r)) / den
+    qp = [first(p3) - first(p1), second(p3) - second(p1)]
+    t = (first(qp) * second(s) - second(qp) * first(s)) / den
+    u = (first(qp) * second(r) - second(qp) * first(r)) / den
     if t < 0 or t > 1 or u < 0 or u > 1
       nil
     else
-      [px(p1) + t * px(r), py(p1) + t * py(r)]
+      [first(p1) + t * first(r), second(p1) + t * second(r)]
     end
   end
 end
@@ -708,17 +723,23 @@ def circumcenter(a, b, c)
   else
     d = 2 *
       (
-        px(a) * (py(b) - py(c)) +
-        px(b) * (py(c) - py(a)) +
-        px(c) * (py(a) - py(b))
+        first(a) * (second(b) - second(c)) +
+        first(b) * (second(c) - second(a)) +
+        first(c) * (second(a) - second(b))
       )
-    sa = px(a) * px(a) + py(a) * py(a)
-    sb = px(b) * px(b) + py(b) * py(b)
-    sc = px(c) * px(c) + py(c) * py(c)
-    ux = (sa * (py(b) - py(c)) + sb * (py(c) - py(a)) + sc * (py(a) - py(b))) /
-      d
-    uy = (sa * (px(c) - px(b)) + sb * (px(a) - px(c)) + sc * (px(b) - px(a))) /
-      d
+    sa = first(a) * first(a) + second(a) * second(a)
+    sb = first(b) * first(b) + second(b) * second(b)
+    sc = first(c) * first(c) + second(c) * second(c)
+    ux = (
+      sa * (second(b) - second(c)) +
+      sb * (second(c) - second(a)) +
+      sc * (second(a) - second(b))
+    ) / d
+    uy = (
+      sa * (first(c) - first(b)) +
+      sb * (first(a) - first(c)) +
+      sc * (first(b) - first(a))
+    ) / d
     [ux, uy]
   end
 end
@@ -793,8 +814,8 @@ def arc_points(centre, r, a0, a1, n)
   map(
     fn(i)
       [
-        px(centre) + r * cos(a0 + (a1 - a0) * i / n),
-        py(centre) + r * sin(a0 + (a1 - a0) * i / n)
+        first(centre) + r * cos(a0 + (a1 - a0) * i / n),
+        second(centre) + r * sin(a0 + (a1 - a0) * i / n)
       ]
     end,
     range(0, n + 1)
@@ -925,16 +946,12 @@ def region(outline, holes)
   [ccw_polygon(outline), map(cw_polygon, holes)]
 end
 
-def region_outline(r)
-  first(r)
-end
-
 def region_holes(r)
   r[1]
 end
 
 def region_area(r)
-  polygon_area(region_outline(r)) - sum(map(polygon_area, region_holes(r)))
+  polygon_area(first(r)) - sum(map(polygon_area, region_holes(r)))
 end
 
 @doc """
@@ -942,13 +959,13 @@ region_centroid: The area centroid: the outline's, less each hole's, weighted by
 """
 def region_centroid(r)
   parts = concat_lists(
-    [[polygon_area(region_outline(r)), centroid(region_outline(r))]],
+    [[polygon_area(first(r)), centroid(first(r))]],
     map((h) -> [-polygon_area(h), centroid(h)], region_holes(r))
   )
   a = sum(map((p) -> p[0], parts))
   [
-    sum(map((p) -> p[0] * px(p[1]), parts)) / a,
-    sum(map((p) -> p[0] * py(p[1]), parts)) / a
+    sum(map((p) -> p[0] * first(p[1]), parts)) / a,
+    sum(map((p) -> p[0] * second(p[1]), parts)) / a
   ]
 end
 
@@ -957,7 +974,7 @@ region_refusals: Why a region is not a valid blank, as data: [kind, why]. Empty 
 A hole must lie strictly inside the outline, and no two holes may overlap.
 """
 def region_refusals(r)
-  outline = region_outline(r)
+  outline = first(r)
   holes = region_holes(r)
   small = if size(outline) < 3
     [
@@ -1163,20 +1180,20 @@ end
 
 test "the area centroid is not the vertex mean"
   square = [[0, 0], [2, 0], [2, 2], [0, 2]]
-  assert near(px(centroid(square)), 1) == true
-  assert near(py(centroid(square)), 1) == true
+  assert near(first(centroid(square)), 1) == true
+  assert near(second(centroid(square)), 1) == true
   # Adding a redundant vertex halfway along one edge changes the SHAPE not at
   # all, so it must not move the centroid — while it does move the vertex mean.
   padded = [[0, 0], [1, 0], [2, 0], [2, 2], [0, 2]]
-  assert near(px(centroid(padded)), 1) == true
-  assert near(py(centroid(padded)), 1) == true
-  assert near(py(vertex_centroid(padded)), 0.8) == true
+  assert near(first(centroid(padded)), 1) == true
+  assert near(second(centroid(padded)), 1) == true
+  assert near(second(vertex_centroid(padded)), 0.8) == true
   # A triangle's centroid is the mean of its vertices, so the two agree there.
   tri = [[0, 0], [6, 0], [0, 6]]
-  assert near(px(centroid(tri)), 2) == true
-  assert near(py(centroid(tri)), 2) == true
+  assert near(first(centroid(tri)), 2) == true
+  assert near(second(centroid(tri)), 2) == true
   # Winding must not matter.
-  assert near(px(centroid(reverse(square))), 1) == true
+  assert near(first(centroid(reverse(square))), 1) == true
   # A flat "polygon" has no area to balance and falls back to the vertex mean.
   assert centroid([[0, 0], [2, 0], [4, 0]]) == [2, 0]
   assert vertex_centroid([]).nil?
@@ -1215,18 +1232,18 @@ end
 
 test "transforms preserve what they must"
   square = [[0, 0], [2, 0], [2, 2], [0, 2]]
-  assert near(px(rotate_point([1, 0], pi / 2)), 0) == true
-  assert near(py(rotate_point([1, 0], pi / 2)), 1) == true
+  assert near(first(rotate_point([1, 0], pi / 2)), 0) == true
+  assert near(second(rotate_point([1, 0], pi / 2)), 1) == true
   # Four quarter turns is the identity — the check a sign slip in the matrix
   # survives when only one turn is tested.
   back = rotate_point(
     rotate_point(rotate_point(rotate_point([3, 5], pi / 2), pi / 2), pi / 2),
     pi / 2
   )
-  assert near(px(back), 3) == true
-  assert near(py(back), 5) == true
+  assert near(first(back), 3) == true
+  assert near(second(back), 5) == true
   # Rotation about a point leaves that point alone.
-  assert near(px(rotate_point_about([7, 7], [7, 7], 1.1)), 7) == true
+  assert near(first(rotate_point_about([7, 7], [7, 7], 1.1)), 7) == true
   # Rotation and translation preserve area and perimeter; scaling squares it.
   assert near(polygon_area(rotate_polygon(square, 0.7)), 4) == true
   assert near(perimeter(rotate_polygon(square, 0.7)), 8) == true
@@ -1234,8 +1251,9 @@ test "transforms preserve what they must"
   assert polygon_area(scale_polygon(square, 3)) == 36
   assert polygon_area(scale_polygon_about(square, [1, 1], 3)) == 36
   # scale_polygon moves the shape away from the origin; scale_polygon_about does not.
-  assert near(px(centroid(scale_polygon(square, 3))), 3) == true
-  assert near(px(centroid(scale_polygon_about(square, [1, 1], 3))), 1) == true
+  assert near(first(centroid(scale_polygon(square, 3))), 3) == true
+  assert near(first(centroid(scale_polygon_about(square, [1, 1], 3))), 1) ==
+    true
   # Translation moves the centroid by exactly the offset.
   assert centroid(translate_polygon(square, 10, -5)) == [11, -4]
 end
@@ -1299,8 +1317,8 @@ test "segments: crossing, touching, parallel and merely collinear"
   # Compared component-wise with near: the crossing point comes out of a
   # division, so it is [2.0, 2.0] and never == the integer pair [2, 2].
   x = segment_intersection([0, 0], [4, 4], [0, 4], [4, 0])
-  assert near(px(x), 2) == true
-  assert near(py(x), 2) == true
+  assert near(first(x), 2) == true
+  assert near(second(x), 2) == true
   # Same infinite lines, but the segments stop short of each other.
   assert segments_intersect([0, 0], [1, 1], [3, 0], [4, -1]) == false
   assert segment_intersection([0, 0], [1, 1], [3, 0], [4, -1]).nil?
@@ -1310,8 +1328,8 @@ test "segments: crossing, touching, parallel and merely collinear"
   # T-junction: an endpoint landing in the middle of the other segment.
   assert segments_intersect([0, 0], [4, 0], [2, 0], [2, 3]) == true
   t = segment_intersection([0, 0], [4, 0], [2, 0], [2, 3])
-  assert near(px(t), 2) == true
-  assert near(py(t), 0) == true
+  assert near(first(t), 2) == true
+  assert near(second(t), 0) == true
   # Parallel and distinct: no crossing and no single point.
   assert segments_intersect([0, 0], [4, 0], [0, 1], [4, 1]) == false
   assert segment_intersection([0, 0], [4, 0], [0, 1], [4, 1]).nil?
@@ -1327,8 +1345,8 @@ test "circumcircle: the centre is equidistant from all three vertices"
   o = circumcenter(a, b, c)
   # A right triangle's circumcentre is the midpoint of its hypotenuse, and the
   # radius is half of it — a value a reader can check without the formula.
-  assert near(px(o), 2) == true
-  assert near(py(o), 1.5) == true
+  assert near(first(o), 2) == true
+  assert near(second(o), 1.5) == true
   assert near(circumradius(a, b, c), 2.5) == true
   # The defining property, which a transposed term in the formula still breaks:
   # all three vertices are the same distance away.
@@ -1379,10 +1397,10 @@ test "regions: the empty-holes case, a drilled plate, and its centroid"
   # y by symmetry.
   ah = regular_polygon_area(10, 64)
   c = region_centroid(plate)
-  assert near(px(c), (5000 * 50 - ah * 25) / (5000 - ah)) == true
-  assert near(py(c), 25) == true
+  assert near(first(c), (5000 * 50 - ah * 25) / (5000 - ah)) == true
+  assert near(second(c), 25) == true
   # The stored convention: outline counter-clockwise, holes clockwise.
-  assert winding(region_outline(plate)) == 1
+  assert winding(first(plate)) == 1
   assert winding(first(region_holes(plate))) == -1
 end
 
@@ -1410,8 +1428,8 @@ end
 test "an arc has both ends, and a circle does not repeat its first point"
   a = arc_points([0, 0], 1, 0, pi / 2, 4)
   assert size(a) == 5
-  assert near(px(first(a)), 1) == true
-  assert near(py(last(a)), 1) == true
+  assert near(first(first(a)), 1) == true
+  assert near(second(last(a)), 1) == true
   assert size(circle_polygon([0, 0], 1, 12)) == 12
 end
 
