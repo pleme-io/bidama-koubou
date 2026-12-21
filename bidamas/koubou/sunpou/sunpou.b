@@ -35,7 +35,30 @@ def size_count(rows)
 end
 
 def timber(b, h)
-  {name: "#{b} x #{h} cm", section: rect(q(b, "cm"), q(h, "cm"))}
+  {name: "#{b} x #{h} cm", b:, h:, section: rect(q(b, "cm"), q(h, "cm"))}
+end
+
+@doc """
+laid_flat: A timber stock list turned to lie flat, its wide face up, as a seat or a deck board lies: each row's width becomes its depth. A row with no width and depth (a tube) stays as it is.
+
+    laid_flat([timber(2.5, 14)])[0][:name] #=> "14 x 2.5 cm, flat"
+"""
+def laid_flat(stock)
+  map(
+    fn(row)
+      if row[:b].nil?
+        row
+      else
+        {
+          name: "#{row[:h]} x #{row[:b]} cm, flat",
+          b: row[:h],
+          h: row[:b],
+          section: rect(q(row[:h], "cm"), q(row[:b], "cm"))
+        }
+      end
+    end,
+    stock
+  )
 end
 
 @doc """
@@ -72,7 +95,7 @@ def tube(b, h, t)
 end
 
 @doc """
-pipe: Left to right: pipe(f, g)(x) is g(f(x)).
+pipe: A round tube of outer diameter d and wall t, in millimetres, as a stock row.
 """
 def pipe(d, t)
   {
@@ -279,4 +302,21 @@ test "a seat at the middle of the NBR 9050 range, and a deck board's gap at the 
   )
   assert to(gap, "mm") > 5 and to(gap, "mm") < 9
   assert size_count(steel_stock) == 15
+end
+
+test "a seat board laid flat is rated flat: the on-edge board that passes on edge fails as a seat"
+  seat = {
+    material: :cumaru,
+    span: q(1.5, "m"),
+    support: :simple,
+    live_point: q(1300, "N"),
+    moisture: :exposed
+  }
+  on_edge = lightest(seat, :nbr, timber_stock)
+  flat = lightest(seat, :nbr, laid_flat(timber_stock))
+  assert on_edge[:name] == "2.5 x 7 cm"
+  assert ends_with?(flat[:name], ", flat")
+  assert to(flat[:section][:depth], "mm") < to(on_edge[:section][:depth], "mm")
+  tube_row = first(steel_stock)
+  assert laid_flat([tube_row]) == [tube_row]
 end
