@@ -38,7 +38,9 @@ def sources()
     asm: "ASM International / MatWeb datasheets for the alloy and temper named",
     en12150: "EN 12150-1:2015, thermally toughened soda lime silicate safety glass",
     wood_handbook: "USDA FPL Wood Handbook, FPL-GTR-282 (2021), ch. 5: permanent strength loss under sustained heat above 65 °C",
-    filament_tds: "the filament maker's technical data sheet (Prusament PLA, PETG, ASA)"
+    filament_tds: "the filament maker's technical data sheet (Prusament PLA, PETG, ASA)",
+    physicallybased: "physicallybased.info (CC0 1.0), https://api.physicallybased.info/materials: linear base and specular colour and IOR of Concrete, Iron, Stainless Steel, Aluminum and Glass",
+    cab_estimate: "an estimate from cabine's casa-praia rows (sRGB to linear at gamma 2.2) or a polymer's typical IOR, until a measured reflectance replaces it"
   }
 end
 
@@ -48,6 +50,60 @@ end
 
 def exposure(salt, uv, service_max_c)
   {salt:, uv:, service_max: q(service_max_c, "degC")}
+end
+
+@doc """
+dielectric: An opaque non-metal's OpenPBR appearance: its linear base colour, its roughness and its IOR.
+
+    dielectric([0.5, 0.5, 0.5], 0.4, 1.5, :cab_estimate, :estimate)[:params][:base_metalness] == 0.0
+"""
+def dielectric(colour, roughness, ior, source, basis)
+  {
+    params: {
+      base_color: colour,
+      base_metalness: 0.0,
+      specular_roughness: roughness,
+      specular_ior: ior
+    },
+    source:,
+    basis:,
+    verify: true
+  }
+end
+
+@doc """
+metal: A metal's OpenPBR appearance: its reflectivity at normal incidence as the base colour, its edge tint as the specular colour, and its roughness.
+"""
+def metal(colour, edge, roughness, source)
+  {
+    params: {
+      base_color: colour,
+      base_metalness: 1.0,
+      specular_color: edge,
+      specular_roughness: roughness
+    },
+    source:,
+    basis: :measured,
+    verify: true
+  }
+end
+
+@doc """
+clear: A transparent dielectric's OpenPBR appearance: full transmission, its IOR and its roughness.
+"""
+def clear(ior, roughness, source)
+  {
+    params: {
+      base_color: [1.0, 1.0, 1.0],
+      base_metalness: 0.0,
+      transmission_weight: 1.0,
+      specular_roughness: roughness,
+      specular_ior: ior
+    },
+    source:,
+    basis: :measured,
+    verify: true
+  }
 end
 
 @doc """
@@ -68,7 +124,14 @@ def materials()
         shrinkage_radial: prop(5.4, "%", :wooddb, :mean, true)
       },
       exposure: exposure(:excellent, :good, 65),
-      durability: :very_durable
+      durability: :very_durable,
+      appearance: dielectric(
+        [0.268, 0.119, 0.043],
+        0.6,
+        1.5,
+        :cab_estimate,
+        :estimate
+      )
     },
     {
       name: :ipe,
@@ -83,7 +146,14 @@ def materials()
         shrinkage_radial: prop(5.9, "%", :wooddb, :mean, true)
       },
       exposure: exposure(:excellent, :good, 65),
-      durability: :very_durable
+      durability: :very_durable,
+      appearance: dielectric(
+        [0.173, 0.071, 0.023],
+        0.6,
+        1.5,
+        :cab_estimate,
+        :estimate
+      )
     },
     {
       name: :concrete_c30,
@@ -95,7 +165,14 @@ def materials()
         thermal_expansion: prop(0.00001, "1/K", :nbr6118, :nominal, false)
       },
       exposure: exposure(:good, :excellent, 100),
-      durability: :by_cover
+      durability: :by_cover,
+      appearance: dielectric(
+        [0.51, 0.51, 0.51],
+        0.85,
+        1.5,
+        :physicallybased,
+        :measured
+      )
     },
     {
       name: :steel_ca50,
@@ -107,7 +184,13 @@ def materials()
         thermal_expansion: prop(0.00001, "1/K", :nbr6118, :nominal, false)
       },
       exposure: exposure(:poor, :excellent, 300),
-      durability: :by_cover
+      durability: :by_cover,
+      appearance: metal(
+        [0.53, 0.513, 0.494],
+        [0.612, 0.541, 0.422],
+        0.5,
+        :physicallybased
+      )
     },
     {
       name: :steel,
@@ -120,7 +203,13 @@ def materials()
         thermal_expansion: prop(0.000012, "1/K", :nbr8800, :nominal, false)
       },
       exposure: exposure(:poor, :excellent, 300),
-      durability: :needs_coating
+      durability: :needs_coating,
+      appearance: metal(
+        [0.53, 0.513, 0.494],
+        [0.612, 0.541, 0.422],
+        0.45,
+        :physicallybased
+      )
     },
     {
       name: :ss316l,
@@ -132,7 +221,13 @@ def materials()
         thermal_expansion: prop(0.000016, "1/K", :asm, :nominal, true)
       },
       exposure: exposure(:excellent, :excellent, 400),
-      durability: :very_durable
+      durability: :very_durable,
+      appearance: metal(
+        [0.669, 0.639, 0.598],
+        [0.804, 0.791, 0.714],
+        0.3,
+        :physicallybased
+      )
     },
     {
       name: :ss304,
@@ -144,7 +239,13 @@ def materials()
         thermal_expansion: prop(0.0000173, "1/K", :asm, :nominal, true)
       },
       exposure: exposure(:fair, :excellent, 400),
-      durability: :durable
+      durability: :durable,
+      appearance: metal(
+        [0.669, 0.639, 0.598],
+        [0.804, 0.791, 0.714],
+        0.3,
+        :physicallybased
+      )
     },
     {
       name: :al6061,
@@ -157,7 +258,13 @@ def materials()
         thermal_expansion: prop(0.0000236, "1/K", :asm, :nominal, true)
       },
       exposure: exposure(:fair, :excellent, 150),
-      durability: :durable
+      durability: :durable,
+      appearance: metal(
+        [0.916, 0.923, 0.924],
+        [0.989, 0.989, 0.972],
+        0.35,
+        :physicallybased
+      )
     },
     {
       name: :glass_tempered,
@@ -169,7 +276,8 @@ def materials()
         thermal_expansion: prop(0.000009, "1/K", :en12150, :nominal, true)
       },
       exposure: exposure(:excellent, :excellent, 250),
-      durability: :very_durable
+      durability: :very_durable,
+      appearance: clear(1.52, 0.0, :physicallybased)
     },
     {
       name: :pla,
@@ -181,7 +289,14 @@ def materials()
         thermal_expansion: prop(0.000068, "1/K", :filament_tds, :nominal, true)
       },
       exposure: exposure(:good, :poor, 55),
-      durability: :indoor
+      durability: :indoor,
+      appearance: dielectric(
+        [0.8, 0.8, 0.8],
+        0.4,
+        1.46,
+        :cab_estimate,
+        :estimate
+      )
     },
     {
       name: :petg,
@@ -193,7 +308,14 @@ def materials()
         thermal_expansion: prop(0.00006, "1/K", :filament_tds, :nominal, true)
       },
       exposure: exposure(:good, :fair, 70),
-      durability: :sheltered
+      durability: :sheltered,
+      appearance: dielectric(
+        [0.8, 0.8, 0.8],
+        0.3,
+        1.57,
+        :cab_estimate,
+        :estimate
+      )
     },
     {
       name: :asa,
@@ -205,7 +327,14 @@ def materials()
         thermal_expansion: prop(0.00009, "1/K", :filament_tds, :nominal, true)
       },
       exposure: exposure(:good, :excellent, 90),
-      durability: :outdoor
+      durability: :outdoor,
+      appearance: dielectric(
+        [0.16, 0.16, 0.17],
+        0.7,
+        1.53,
+        :cab_estimate,
+        :estimate
+      )
     }
   ]
 end
@@ -253,7 +382,16 @@ def value(m, key)
 end
 
 @doc """
-unverified: Every `[material, property]` whose value still waits on its primary source.
+appearance: The OpenPBR parameters a material looks like by default (`base_color` linear, `base_metalness`, `specular_roughness`, `specular_ior`, and `specular_color` or `transmission_weight` where they apply), with the source of its colour and IOR; the roughness is a typical finish, an estimate. Refuses an unknown name with `:zairyou_material`.
+
+    appearance(:glass_tempered)[:transmission_weight] == 1.0
+"""
+def appearance(name)
+  material(name)[:appearance][:params]
+end
+
+@doc """
+unverified: Every `[material, property]` whose value still waits on its primary source, an appearance as `[material, :appearance]`.
 """
 def unverified()
   retsu::flat_map(
@@ -261,14 +399,17 @@ def unverified()
     fn(m)
       map(
         (e) -> [m[:name], e[0]],
-        filter((e) -> e[1][:verify], map_entries(m[:props]))
+        filter(
+          (e) -> e[1][:verify],
+          append(map_entries(m[:props]), [[:appearance, m[:appearance]]])
+        )
       )
     end
   )
 end
 
 @doc """
-uncited: Every `[material, property]` whose source key `sources` lacks; empty when every value is cited.
+uncited: Every `[material, property]` whose source key `sources` lacks, an uncited appearance as `[material, :appearance]`; empty when every value is cited.
 
     uncited #=> []
 """
@@ -279,7 +420,10 @@ def uncited()
     fn(m)
       map(
         (e) -> [m[:name], e[0]],
-        filter((e) -> get(known, e[1][:source]).nil?, map_entries(m[:props]))
+        filter(
+          (e) -> get(known, e[1][:source]).nil?,
+          append(map_entries(m[:props]), [[:appearance, m[:appearance]]])
+        )
       )
     end
   )
@@ -325,4 +469,31 @@ test "the estimates still to verify are listed, and code values are not among th
   assert member?(%i[cumaru density], open)
   assert member?(%i[concrete_c30 density], open) == false
   assert member?(%i[steel_ca50 yield_strength], open) == false
+end
+
+test "every row looks like something: a linear base colour in 0..1, a roughness, and a cited source"
+  bad = filter(
+    fn(n)
+      a = appearance(n)
+      c = a[:base_color]
+      count(c) != 3 or
+        find_first((x) -> x < 0 or x > 1, c) != nil or
+        a[:specular_roughness].nil?
+    end,
+    material_names
+  )
+  assert bad == []
+  assert member?(%i[cumaru appearance], unverified)
+  assert raised(() -> appearance(:balsa)) == :zairyou_material
+end
+
+test "metals are metals, glass transmits, and wood is an opaque dielectric"
+  assert appearance(:al6061)[:base_metalness] == 1.0
+  assert appearance(:al6061)[:specular_color] == [0.989, 0.989, 0.972]
+  assert appearance(:glass_tempered)[:transmission_weight] == 1.0
+  assert appearance(:glass_tempered)[:specular_ior] == 1.52
+  assert appearance(:cumaru)[:base_metalness] == 0.0
+  assert appearance(:cumaru)[:transmission_weight].nil?
+  assert material(:concrete_c30)[:appearance][:basis] == :measured
+  assert material(:cumaru)[:appearance][:basis] == :estimate
 end
