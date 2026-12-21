@@ -54,6 +54,10 @@ use(
 
 use("koubou/rittai")
 
+use("koubou/tani")
+
+use("koubou/zairyou")
+
 use("koubou/zumen")
 
 use(
@@ -124,15 +128,17 @@ end
 density: Density in g/cm^3.
 """
 def density(material)
-  table = {ss316l: 7.99, ss304: 7.93, al6061: 2.7, steel: 7.85}
-  d = get(table, material)
-  if d.nil?
+  known = %i[ss316l ss304 al6061 steel]
+  if not member?(material, known)
     raise(
       :kakou_material,
       "no density for #{to_s(material)}; known: ss316l, ss304, al6061, steel"
     )
   end
-  d
+  koubou::tani::to(
+    koubou::zairyou::value(koubou::zairyou::material(material), :density),
+    "g/cm3"
+  )
 end
 
 # ── the shop's limits ────────────────────────────────────────────────
