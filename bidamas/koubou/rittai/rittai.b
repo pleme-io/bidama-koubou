@@ -351,6 +351,59 @@ def bounds(m)
   ]
 end
 
+@doc """
+aabb: an axis-aligned box as [min, max] from any two opposite corners.
+
+    aabb([[1, 0, 2], [0, 3, 1]]) #=> [[0, 0, 1], [1, 3, 2]]
+"""
+def aabb(corners)
+  a = corners[0]
+  b = corners[1]
+  [
+    map((i) -> min(a[i], b[i]), [0, 1, 2]),
+    map((i) -> max(a[i], b[i]), [0, 1, 2])
+  ]
+end
+
+@doc """
+span_overlap: how far two axis-aligned boxes overlap along one axis; 0 when apart.
+
+    span_overlap([[0, 0, 0], [2, 1, 1]], [[1, 0, 0], [3, 1, 1]], 0) #=> 1
+"""
+def span_overlap(a, b, i)
+  max(0, min(a[1][i], b[1][i]) - max(a[0][i], b[0][i]))
+end
+
+@doc """
+coplanar_faces: the faces two axis-aligned boxes (any two opposite corners each) lay on one plane, within eps, over a shared area: `:same` facing (both look the same way, so a depth buffer cannot order them and they flicker) or `:opposite` (they touch, hidden inside the pair). Each is {axis:, side:, facing:, at:, area:}, `side` naming the first box's face.
+
+    count(coplanar_faces([[0, 0, 0], [1, 1, 1]], [[0, 0, 0], [1, 1, 2]], 0.001)) == 5
+"""
+def coplanar_faces(a0, b0, eps)
+  a = aabb(a0)
+  b = aabb(b0)
+  flat_map([0, 1, 2], (k) -> faces_on_axis(a, b, k, eps))
+end
+
+def faces_on_axis(a, b, k, eps)
+  others = filter((i) -> i != k, [0, 1, 2])
+  area = span_overlap(a, b, others[0]) * span_overlap(a, b, others[1])
+  if area <= eps * eps
+    []
+  else
+    sides = [
+      [0, 0, :same, :low],
+      [1, 1, :same, :high],
+      [1, 0, :opposite, :high],
+      [0, 1, :opposite, :low]
+    ]
+    map(
+      (s) -> {axis: k, side: s[3], facing: s[2], at: a[s[0]][k], area:},
+      filter((s) -> near_within(a[s[0]][k], b[s[1]][k], eps), sides)
+    )
+  end
+end
+
 # ── validity ─────────────────────────────────────────────────────────
 # A mesh can be written to a file and still not be a solid. These are the
 # ways it fails, as [kind, why]. Empty means closed, consistently wound
@@ -949,6 +1002,39 @@ def stl_facet(m, f)
 end
 
 # ── tests ────────────────────────────────────────────────────────────
+
+test "coplanar faces: same facing flickers, touching is hidden, a gap or no shared area is neither"
+  same = coplanar_faces([[0, 0, 0], [2, 2, 1]], [[1, 1, 0], [3, 3, 1]], 0.001)
+  assert map((f) -> f[:facing], same) == %i[same same]
+  assert map((f) -> f[:side], same) == %i[low high]
+  assert near(same[0][:area], 1)
+  assert same[0][:axis] == 2
+  touch = coplanar_faces([[0, 0, 0], [1, 1, 1]], [[1, 0, 0], [2, 1, 1]], 0.001)
+  assert map((f) -> [f[:axis], f[:facing], f[:side]], touch) ==
+    [[0, :opposite, :high]]
+  assert coplanar_faces(
+    [[0, 0, 0], [1, 1, 1]],
+    [[1.0001, 0.2, 0.2], [2, 0.8, 0.8]],
+    0.00001
+  ) == []
+  assert count(
+    coplanar_faces(
+      [[0, 0, 0], [1, 1, 1]],
+      [[1.0001, 0.2, 0.2], [2, 0.8, 0.8]],
+      0.001
+    )
+  ) == 1
+  assert coplanar_faces(
+    [[0, 0, 0], [1, 1, 1]],
+    [[1, 1, 0], [2, 2, 1]],
+    0.001
+  ) == []
+  assert coplanar_faces(
+    [[2, 2, 1], [0, 0, 0]],
+    [[3, 3, 1], [1, 1, 0]],
+    0.001
+  ) == same
+end
 
 test "a box: closed, outward, its volume, surface and centroid"
   b = box(20, 30, 40)

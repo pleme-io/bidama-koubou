@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:bc8357eda88eeca55fbf06e71042ed976bb2e27b26d28a2a12154813bf2b8bb1",
+  "bluefile_b3": "b3:792dc0fc74aecb4d64ff1e6c127811345ff59641dbb0dc493cc827e22022043b",
   "manifest": {
     "schema": 1,
     "name": "koubou",
-    "version": "0.2.1",
+    "version": "0.2.2",
     "needs": {
       "deeta": "^0.1.0",
       "junjo": "^0.1.0",
