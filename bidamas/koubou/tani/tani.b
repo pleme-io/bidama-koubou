@@ -243,6 +243,18 @@ def scale(a, k)
 end
 
 @doc """
+real_power: x to a real exponent y, for x above 0: exp(y log x).
+
+    round(real_power(27, 1 / 3) * 1000) #=> 3000
+"""
+def real_power(x, y)
+  if x <= 0
+    raise(:tani_domain, "real_power needs x above 0, got #{x}")
+  end
+  exp(y * log(x))
+end
+
+@doc """
 power: The quantity to an integer power; its dimensions multiply.
 
     power(q(2, "m"), 3)[:d] == dims_of(3, 0, 0, 0, 0) #=> true
@@ -374,6 +386,13 @@ test "an odd root is refused, and a dimensionless ratio reads as a number"
   assert near(to(q(45, "deg"), "rad"), 3.141592653589793 / 4) == true
 end
 
+test "a real power: roots and fractional exponents, and the domain refused"
+  assert near(real_power(8, 1 / 3), 2) == true
+  assert near(real_power(2, 0.5), 1.4142135623730951) == true
+  assert near(real_power(10, 0), 1) == true
+  assert raised(() -> real_power(0, 0.5)) == :tani_domain
+end
+
 test "temperature: degC is offset from kelvin, a difference is in kelvin"
   assert near(q(20, "degC")[:v], 293.15) == true
   assert near(to(q(300, "K"), "degC"), 26.85) == true
@@ -385,6 +404,8 @@ test "compare, bound and total"
   assert lt?(q(1, "m"), q(999, "mm")) == false
   assert near(to(qmax(q(1, "m"), q(1200, "mm")), "mm"), 1200) == true
   assert near(to(qmin(q(1, "m"), q(1200, "mm")), "mm"), 1000) == true
+  assert near(to(qmax(q(2, "m"), q(1200, "mm")), "mm"), 2000) == true
+  assert near(to(qmin(q(2, "m"), q(1200, "mm")), "mm"), 1200) == true
   assert near(to(total([q(1, "m"), q(20, "cm"), q(3, "mm")]), "mm"), 1203) ==
     true
   assert same_dims?(q(1, "kN/m2"), q(1, "MPa")) == true

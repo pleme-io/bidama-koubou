@@ -60,6 +60,8 @@ use("koubou/zairyou")
 
 use("koubou/zumen")
 
+use("kyohi", [:raised])
+
 use(
   "retsu",
   %i[
@@ -126,6 +128,8 @@ end
 
 @doc """
 density: Density in g/cm^3.
+
+    density(:ss316l) #=> 7.99
 """
 def density(material)
   known = %i[ss316l ss304 al6061 steel]
@@ -836,6 +840,11 @@ def tray()
       k: 0.44
     }
   )
+end
+
+test "a density reads from zairyou, and an unknown material is refused by name"
+  assert density(:ss316l) == 7.99
+  assert raised(() -> density(:balsa)) == :kakou_material
 end
 
 test "the bend relations, checked by hand"

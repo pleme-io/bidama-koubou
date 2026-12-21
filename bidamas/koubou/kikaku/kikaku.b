@@ -9,7 +9,7 @@ and a value an estimate rather than the clause itself names it in `:verify`.
     to(imposed(:nbr, :residential_floor), "kN/m2") #=> 1.5
 """
 
-use("kazu", %i[near pow])
+use("kazu", [:near])
 
 use("koubou/tani", %i[q to])
 
@@ -32,7 +32,14 @@ def families()
         "ABNT NBR 14718:2019 guardrails",
         "EN 581-2:2015 outdoor seating static load (no NBR furniture load)"
       ],
-      verify: %i[deflection_timber seat_load kmod_moisture],
+      verify: %i[
+        deflection_timber
+        seat_load
+        kmod_moisture
+        timber_creep
+        timber_shear_ratio
+        gamma_polymer
+      ],
       gamma_dead: 1.4,
       gamma_live: 1.4,
       gamma_timber: 1.4,
@@ -42,6 +49,9 @@ def families()
       kmod_duration: {permanent: 0.6, long: 0.7, medium: 0.8, short: 0.9},
       kmod_moisture: {dry: 1.0, humid: 1.0, wet: 0.8, exposed: 0.8},
       timber_characteristic: 0.7,
+      timber_creep: {dry: 0.8, humid: 0.8, wet: 2.0, exposed: 2.0},
+      timber_shear_ratio: 0.1,
+      gamma_polymer: 2.5,
       imposed: {
         residential_floor: q(1.5, "kN/m2"),
         residential_stair: q(2.5, "kN/m2"),
@@ -84,7 +94,7 @@ def families()
         "EN 1995-1-1 timber (gamma_M 1.3, kmod Table 3.1)",
         "EN 581-2:2015 outdoor seating static load"
       ],
-      verify: %i[imposed deflection],
+      verify: %i[imposed deflection gamma_polymer],
       gamma_dead: 1.35,
       gamma_live: 1.5,
       gamma_timber: 1.3,
@@ -94,6 +104,9 @@ def families()
       kmod_duration: {permanent: 0.6, long: 0.7, medium: 0.8, short: 0.9},
       kmod_moisture: {dry: 1.0, humid: 1.0, wet: 0.8125, exposed: 0.8125},
       timber_characteristic: 0.7,
+      timber_creep: {dry: 0.6, humid: 0.8, wet: 2.0, exposed: 2.0},
+      timber_shear_ratio: 0.1,
+      gamma_polymer: 2.5,
       imposed: {
         residential_floor: q(1.5, "kN/m2"),
         residential_stair: q(2.0, "kN/m2"),
@@ -227,6 +240,8 @@ def design_strength(family, family_kind, strength, basis, kmod_value)
     koubou::tani::scale(fk, kmod_value / clause(family, :gamma_timber))
   elsif family_kind == :concrete
     koubou::tani::scale(strength, 1 / clause(family, :gamma_concrete))
+  elsif family_kind == :polymer
+    koubou::tani::scale(strength, 1 / clause(family, :gamma_polymer))
   else
     koubou::tani::scale(strength, 1 / clause(family, :gamma_steel))
   end
@@ -246,9 +261,7 @@ end
 wind_speed: The characteristic wind speed Vk = V0 S1 S2 S3 of NBR 6123 at height z over a terrain category, with the gust class A factors.
 """
 def wind_speed(family, v0, z, category, s1, s3)
-  if clause(family, :wind) != :nbr6123
-    raise(:kikaku_missing, "#{to_s(family)} has no wind model")
-  end
+  clause(family, :wind)
   row = get(
     {
       cat1: {b: 1.1, p: 0.06},
@@ -260,7 +273,7 @@ def wind_speed(family, v0, z, category, s1, s3)
     category
   )
   height = to(z, "m")
-  s2 = row[:b] * pow(height / 10, row[:p])
+  s2 = row[:b] * koubou::tani::real_power(height / 10, row[:p])
   koubou::tani::scale(v0, s1 * s2 * s3)
 end
 
@@ -317,6 +330,13 @@ test "design strengths: timber from a mean, steel and concrete by their gammas"
     ),
     20
   ) == true
+  assert near(
+    to(design_strength(:nbr, :polymer, q(50, "MPa"), :nominal, 1), "MPa"),
+    20
+  ) == true
+  assert raised(
+    () -> design_strength(:us, :polymer, q(50, "MPa"), :nominal, 1)
+  ) == :kikaku_missing
   assert near(to(factored(:eurocode, q(1, "kN"), q(1, "kN")), "kN"), 2.85) ==
     true
 end
@@ -325,6 +345,8 @@ test "NBR 6123 wind: speed by height and terrain, pressure by speed, and no mode
   vk = wind_speed(:nbr, q(30, "m/s"), q(10, "m"), :cat1, 1, 1)
   assert near(to(vk, "m/s"), 33) == true
   assert near(to(wind_pressure(vk), "Pa"), 0.613 * 33 * 33) == true
+  high = wind_speed(:nbr, q(30, "m/s"), q(20, "m"), :cat1, 1, 1)
+  assert near(to(high, "m/s"), 30 * 1.1 * exp(0.06 * log(2))) == true
   assert raised(
     () -> wind_speed(:eurocode, q(30, "m/s"), q(10, "m"), :cat1, 1, 1)
   ) == :kikaku_missing
