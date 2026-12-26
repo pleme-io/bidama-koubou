@@ -17,6 +17,8 @@ use("kyohi", [:raised])
 
 @doc """
 families: Every code family by name.
+
+    families[:us][:gamma_live] #=> 1.6
 """
 def families()
   {
@@ -160,6 +162,8 @@ end
 
 @doc """
 code: The family named; refuses an unknown one with `:kikaku_missing`.
+
+    code(:nbr)[:gamma_dead] #=> 1.4
 """
 def code(family)
   c = get(families, family)
@@ -174,6 +178,8 @@ end
 
 @doc """
 clause: The value a family holds under key; refuses a key it lacks with `:kikaku_missing`.
+
+    clause(:eurocode, :gamma_steel) #=> 1.0
 """
 def clause(family, key)
   v = get(code(family), key)
@@ -185,6 +191,8 @@ end
 
 @doc """
 entry: The value a family holds under key and then sub-key, refused by name when either is missing.
+
+    entry(:nbr, :deflection, :timber) #=> 200
 """
 def entry(family, key, sub)
   v = get(clause(family, key), sub)
@@ -196,6 +204,8 @@ end
 
 @doc """
 imposed: The imposed (live) load a family sets for a use.
+
+    to(imposed(:nbr, :balcony), "kN/m2") #=> 2.5
 """
 def imposed(family, use_kind)
   entry(family, :imposed, use_kind)
@@ -222,6 +232,8 @@ end
 
 @doc """
 cover: The nominal concrete cover a family sets for an aggressiveness class and a member kind.
+
+    round(to(cover(:nbr, :caa3, :slab), "mm")) #=> 35
 """
 def cover(family, caa, member)
   q(get(entry(family, :cover_mm, caa), member), "mm")
@@ -229,6 +241,8 @@ end
 
 @doc """
 design_strength: A material's design strength under a family: timber f_k kmod / gamma_w (f_k = 0.70 f_m from a mean), steel f_y / gamma, concrete f_ck / gamma.
+
+    round(to(design_strength(:eurocode, :concrete, q(30, "MPa"), :characteristic, 1), "MPa")) #=> 20
 """
 def design_strength(family, family_kind, strength, basis, kmod_value)
   if family_kind == :timber
@@ -249,6 +263,8 @@ end
 
 @doc """
 factored: The design load of a dead and a live load under a family's combination.
+
+    round(to(factored(:us, q(1, "kN"), q(1, "kN")), "N")) #=> 2800
 """
 def factored(family, dead, live)
   koubou::tani::add(
@@ -259,6 +275,8 @@ end
 
 @doc """
 wind_speed: The characteristic wind speed Vk = V0 S1 S2 S3 of NBR 6123 at height z over a terrain category, with the gust class A factors.
+
+    round(to(wind_speed(:nbr, q(30, "m/s"), q(10, "m"), :cat1, 1, 1), "m/s")) #=> 33
 """
 def wind_speed(family, v0, z, category, s1, s3)
   clause(family, :wind)
@@ -279,6 +297,8 @@ end
 
 @doc """
 wind_pressure: The dynamic pressure q = 0.613 Vk^2 of NBR 6123 for a characteristic wind speed.
+
+    round(to(wind_pressure(q(10, "m/s")), "Pa") * 10) #=> 613
 """
 def wind_pressure(vk)
   v = to(vk, "m/s")

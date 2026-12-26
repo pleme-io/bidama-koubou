@@ -34,6 +34,11 @@ def size_count(rows)
   size(rows)
 end
 
+@doc """
+timber: A sawn timber stock row, b wide and h deep in centimetres.
+
+    timber(5, 7)[:name] #=> "5 x 7 cm"
+"""
 def timber(b, h)
   {name: "#{b} x #{h} cm", b:, h:, section: rect(q(b, "cm"), q(h, "cm"))}
 end
@@ -63,6 +68,8 @@ end
 
 @doc """
 timber_stock: Brazilian commercial sawn sections (ripa, sarrafo, caibro, viga, tábua, deck), width by depth in centimetres. Source: the common madeireira list; verify with the supplier.
+
+    timber_stock[0][:name] #=> "1.5 x 5 cm"
 """
 def timber_stock()
   [
@@ -87,6 +94,11 @@ def timber_stock()
   ]
 end
 
+@doc """
+tube: A rectangular tube stock row, b wide and h deep of wall t, in millimetres.
+
+    tube(40, 40, 2)[:name] #=> "40 x 40 x 2 mm tube"
+"""
 def tube(b, h, t)
   {
     name: "#{b} x #{h} x #{t} mm tube",
@@ -96,6 +108,8 @@ end
 
 @doc """
 pipe: A round tube of outer diameter d and wall t, in millimetres, as a stock row.
+
+    pipe(38.1, 1.5)[:name] #=> "38.1 x 1.5 mm round tube"
 """
 def pipe(d, t)
   {
@@ -106,6 +120,8 @@ end
 
 @doc """
 steel_stock: Brazilian metalon and stainless tube, outside sizes by wall in millimetres. Source: the common distributor list; verify with the supplier.
+
+    steel_stock[3][:name] #=> "40 x 40 x 2 mm tube"
 """
 def steel_stock()
   [
@@ -127,6 +143,11 @@ def steel_stock()
   ]
 end
 
+@doc """
+governing: The check that binds a member: the one with the highest utilisation.
+
+    governing({checks: [{name: :bending, utilisation: 0.2}, {name: :shear, utilisation: 0.6}]})[:name] #=> :shear
+"""
 def governing(result)
   reduce(
     fn(a, c)
@@ -142,6 +163,8 @@ end
 
 @doc """
 rate: One catalog row checked as a member spec under a family: whether it passes, its binding check and utilisation, and its area.
+
+    rate({material: :cumaru, span: q(1, "m")}, :nbr, timber(6, 16))[:pass] #=> true
 """
 def rate(spec, family, row)
   result = check(member(assoc(spec, :section, row[:section])), family)
@@ -158,6 +181,8 @@ end
 
 @doc """
 lightest: The lightest catalog row that passes a member spec under a family, as `{name:, section:, binding:, utilisation:, margin:}`; refuses with `:sunpou_none`, naming the best candidate and its binding check, when none passes.
+
+    lightest({material: :cumaru, span: q(1, "m")}, :nbr, [timber(6, 16), timber(6, 12)])[:name] #=> "6 x 12 cm"
 """
 def lightest(spec, family, stock)
   rated = map((row) -> rate(spec, family, row), stock)
@@ -175,6 +200,8 @@ end
 
 @doc """
 stair: A stair for a floor-to-floor height under a family: the fewest risers whose rise falls in the code's range, the going that centres the step formula (2 risers + 1 going, NBR's Blondel) in its range, and the run that takes. Refuses with `:sunpou_none` when no count fits.
+
+    stair(q(2.8, "m"), :nbr)[:risers] #=> 16
 """
 def stair(height, family)
   counts = range(2, 40)
@@ -203,6 +230,8 @@ end
 
 @doc """
 stair_refusals: `[kind, text]` refusals of an existing stair's rise and going under a family; empty when both meet it.
+
+    stair_refusals(q(170, "mm"), q(300, "mm"), :nbr) #=> []
 """
 def stair_refusals(rise, going, family)
   r = if within(family, :stair, :riser, rise)
@@ -230,6 +259,8 @@ end
 
 @doc """
 seat_height: The seat height a family's range centres on.
+
+    round(to(seat_height(:nbr), "mm")) #=> 425
 """
 def seat_height(family)
   r = entry(family, :seat, :height)
@@ -238,6 +269,8 @@ end
 
 @doc """
 board_gap: The gap to leave between timber boards of a width at a site so that the site's wettest season closes it to no less than the minimum.
+
+    to(board_gap(:cumaru, q(140, "mm"), koubou::kankyou::site(:nisia_floresta), q(3, "mm")), "mm") > 3 #=> true
 """
 def board_gap(material_name, width, site_row, minimum)
   add(

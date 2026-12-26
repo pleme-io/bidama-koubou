@@ -377,7 +377,7 @@ end
 @doc """
 coplanar_faces: the faces two axis-aligned boxes (any two opposite corners each) lay on one plane, within eps, over a shared area: `:same` facing (both look the same way, so a depth buffer cannot order them and they flicker) or `:opposite` (they touch, hidden inside the pair). Each is {axis:, side:, facing:, at:, area:}, `side` naming the first box's face.
 
-    count(coplanar_faces([[0, 0, 0], [1, 1, 1]], [[0, 0, 0], [1, 1, 2]], 0.001)) == 5
+    count(coplanar_faces([[0, 0, 0], [1, 1, 1]], [[0, 0, 0], [1, 1, 2]], 0.001)) #=> 5
 """
 def coplanar_faces(a0, b0, eps)
   a = aabb(a0)
@@ -385,6 +385,11 @@ def coplanar_faces(a0, b0, eps)
   flat_map([0, 1, 2], (k) -> faces_on_axis(a, b, k, eps))
 end
 
+@doc """
+faces_on_axis: The faces two boxes, each as its low and high corner, lay on one plane across axis k.
+
+    count(faces_on_axis([[0, 0, 0], [1, 1, 1]], [[1, 0, 0], [2, 1, 1]], 0, 0.001)) #=> 1
+"""
 def faces_on_axis(a, b, k, eps)
   others = filter((i) -> i != k, [0, 1, 2])
   area = span_overlap(a, b, others[0]) * span_overlap(a, b, others[1])

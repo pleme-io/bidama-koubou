@@ -12,7 +12,7 @@ Computed from each package's files and its `Bluefile.lock`, never claimed; `gen/
 
 | package | docs | tests | reach | heni | conformance | model-eval |
 |---|---|---|---|---|---|---|
-| [`koubou`](#koubou) | 216/375 | 112 | — | — | 3/3 | — |
+| [`koubou`](#koubou) | 230/375 | 112 | — | — | 3/3 | — |
 
 ## koubou
 
@@ -79,7 +79,7 @@ koubou (工房, workshop) — shapes made, measured, checked and cut.
 | `koubou::kankyou::sites` |  |  |  | sites: Every site row by name. |
 | `koubou::kankyou::site(name)` |  |  |  | site: The site row named; refuses an unknown site with `:kankyou_site`. |
 | `koubou::kankyou::placements` |  |  |  | placements: The four placements a part can have at a site. |
-| `koubou::kankyou::coated?(protection)` |  |  |  |  |
+| `koubou::kankyou::coated?(protection)` |  |  |  | coated?: Whether a protection keeps sea air off the metal. |
 | `koubou::kankyou::exposure_refusals(material_name, s, placement, protection)` |  |  |  | exposure_refusals: `[kind, text]` refusals for a material at a placement on a site, a protection (`:none`, `:coated`, `:galvanized`, `:painted`) excusing sea-air corrosion; empty when the material stands there. |
 | `koubou::kankyou::temperature_swing(s, placement)` |  |  |  | temperature_swing: The range a part sees at a placement on a site: air range indoors or in shade, air minimum to surface maximum in sun. |
 | `koubou::kankyou::thermal_movement(material_name, length, s, placement)` |  |  |  | thermal_movement: How far a length of a material grows over the site's swing at a placement. |
@@ -198,17 +198,17 @@ koubou (工房, workshop) — shapes made, measured, checked and cut.
 | `koubou::kouzou::rect(b, h)` |  |  |  | rect: A solid rectangle b wide and h deep. |
 | `koubou::kouzou::rect_tube(b, h, t)` |  |  |  | rect_tube: A rectangular hollow section b wide, h deep, of wall t. |
 | `koubou::kouzou::round_tube(d, t)` |  |  |  | round_tube: A round hollow section of outside diameter d and wall t. |
-| `koubou::kouzou::zero_line` |  |  |  |  |
-| `koubou::kouzou::zero_point` |  |  |  |  |
+| `koubou::kouzou::zero_line` |  |  |  | zero_line: No load along a line. |
+| `koubou::kouzou::zero_point` |  |  |  | zero_point: No load at a point. |
 | `koubou::kouzou::member(spec)` |  |  |  | member: A member from a spec, with zero live loads, a long duration and the exposed moisture class by default. |
 | `koubou::kouzou::own_weight(m)` |  |  |  | own_weight: The member's self weight per length: the material's weight per volume times the section's area. |
 | `koubou::kouzou::moment(support, span, w, p)` |  |  |  | moment: The largest bending moment of line load w and point load p on a span under a support. |
 | `koubou::kouzou::shear(support, span, w, p)` |  |  |  | shear: The largest shear force of line load w and point load p on a span under a support. |
 | `koubou::kouzou::deflection(support, span, w, p, e, i)` |  |  |  | deflection: The largest deflection of line load w and point load p on a span of stiffness E I under a support. |
-| `koubou::kouzou::material_kind(mat)` |  |  |  |  |
-| `koubou::kouzou::strength_key(mat)` |  |  |  |  |
-| `koubou::kouzou::row(name, demand, capacity)` |  |  |  |  |
-| `koubou::kouzou::kmod_for(family, mat, m)` |  |  |  |  |
+| `koubou::kouzou::material_kind(mat)` |  |  |  | material_kind: Which of a code's strength rules a material's family follows. |
+| `koubou::kouzou::strength_key(mat)` |  |  |  | strength_key: The property a material is designed from: what bends timber and glass, what yields metal, what tears polymer. |
+| `koubou::kouzou::row(name, demand, capacity)` |  |  |  | row: One check: demand over capacity, passing at 1 or less. |
+| `koubou::kouzou::kmod_for(family, mat, m)` |  |  |  | kmod_for: A member's strength modification for load duration and moisture: timber's, and 1 for every other material. |
 | `koubou::kouzou::check(m, family)` |  |  |  | check: Every check of a member under a code family: bending, shear, deflection with creep, each a row with its utilisation. |
 | `koubou::kouzou::buckling(material_name, section, l, n, family)` |  |  |  | buckling: The Euler check of a pin-ended column of length l under axial load n: n over the critical load divided by the steel or timber gamma. |
 | `koubou::kouzou::named(result, name)` |  |  |  | named: The check row named in a check result. |
@@ -252,7 +252,7 @@ koubou (工房, workshop) — shapes made, measured, checked and cut.
 | `koubou::rittai::aabb(corners)` |  |  |  | aabb: an axis-aligned box as [min, max] from any two opposite corners. |
 | `koubou::rittai::span_overlap(a, b, i)` |  |  |  | span_overlap: how far two axis-aligned boxes overlap along one axis; 0 when apart. |
 | `koubou::rittai::coplanar_faces(a0, b0, eps)` |  |  |  | coplanar_faces: the faces two axis-aligned boxes (any two opposite corners each) lay on one plane, within eps, over a shared area: `:same` facing (both look the same way, so a depth buffer cannot order them and they flicker) or `:opposite` (they touch, hidden inside the pair). Each is {axis:, side:, facing:, at:, area:}, `side` naming the first box's face. |
-| `koubou::rittai::faces_on_axis(a, b, k, eps)` |  |  |  |  |
+| `koubou::rittai::faces_on_axis(a, b, k, eps)` |  |  |  | faces_on_axis: The faces two boxes, each as its low and high corner, lay on one plane across axis k. |
 | `koubou::rittai::edge_key(a, b)` |  |  |  |  |
 | `koubou::rittai::directed_edges(m)` |  |  |  |  |
 | `koubou::rittai::mesh_refusals(m)` |  |  |  |  |
@@ -299,13 +299,13 @@ koubou (工房, workshop) — shapes made, measured, checked and cut.
 | `koubou::rittai::stl_facet(m, f)` |  |  |  |  |
 | `koubou::rittai::square_points` |  |  |  |  |
 | `koubou::sunpou::size_count(rows)` |  |  |  | size_count: How many rows a catalog holds. |
-| `koubou::sunpou::timber(b, h)` |  |  |  |  |
+| `koubou::sunpou::timber(b, h)` |  |  |  | timber: A sawn timber stock row, b wide and h deep in centimetres. |
 | `koubou::sunpou::laid_flat(stock)` |  |  |  | laid_flat: A timber stock list turned to lie flat, its wide face up, as a seat or a deck board lies: each row's width becomes its depth. A row with no width and depth (a tube) stays as it is. |
 | `koubou::sunpou::timber_stock` |  |  |  | timber_stock: Brazilian commercial sawn sections (ripa, sarrafo, caibro, viga, tábua, deck), width by depth in centimetres. Source: the common madeireira list; verify with the supplier. |
-| `koubou::sunpou::tube(b, h, t)` |  |  |  |  |
+| `koubou::sunpou::tube(b, h, t)` |  |  |  | tube: A rectangular tube stock row, b wide and h deep of wall t, in millimetres. |
 | `koubou::sunpou::pipe(d, t)` |  |  |  | pipe: A round tube of outer diameter d and wall t, in millimetres, as a stock row. |
 | `koubou::sunpou::steel_stock` |  |  |  | steel_stock: Brazilian metalon and stainless tube, outside sizes by wall in millimetres. Source: the common distributor list; verify with the supplier. |
-| `koubou::sunpou::governing(result)` |  |  |  |  |
+| `koubou::sunpou::governing(result)` |  |  |  | governing: The check that binds a member: the one with the highest utilisation. |
 | `koubou::sunpou::rate(spec, family, row)` |  |  |  | rate: One catalog row checked as a member spec under a family: whether it passes, its binding check and utilisation, and its area. |
 | `koubou::sunpou::lightest(spec, family, stock)` |  |  |  | lightest: The lightest catalog row that passes a member spec under a family, as `{name:, section:, binding:, utilisation:, margin:}`; refuses with `:sunpou_none`, naming the best candidate and its binding check, when none passes. |
 | `koubou::sunpou::stair(height, family)` |  |  |  | stair: A stair for a floor-to-floor height under a family: the fewest risers whose rise falls in the code's range, the going that centres the step formula (2 risers + 1 going, NBR's Blondel) in its range, and the run that takes. Refuses with `:sunpou_none` when no count fits. |
@@ -320,7 +320,7 @@ koubou (工房, workshop) — shapes made, measured, checked and cut.
 | `koubou::tani::q(v, unit)` |  |  |  | q: The quantity v in the unit named. |
 | `koubou::tani::to(x, unit)` |  |  |  | to: The quantity's value in the unit named; refuses a unit of another dimension. |
 | `koubou::tani::dims_text(d)` |  |  |  | dims_text: The dimension vector as the base symbols with their exponents, `1` when none. |
-| `koubou::tani::dim_term(symbol, e)` |  |  |  |  |
+| `koubou::tani::dim_term(symbol, e)` |  |  |  | dim_term: One base symbol with its exponent; empty at 0, bare at 1. |
 | `koubou::tani::require_same(a, b, what)` |  |  |  | require_same: nil when two dimension vectors agree; refuses otherwise with `:tani_dimension`, naming what was attempted. |
 | `koubou::tani::same_dims?(a, b)` |  |  |  | same_dims?: Whether two quantities share a dimension. |
 | `koubou::tani::add(a, b)` |  |  |  | add: The sum of two quantities of one dimension. |
@@ -340,8 +340,8 @@ koubou (工房, workshop) — shapes made, measured, checked and cut.
 | `koubou::tani::parse(text)` |  |  |  | parse: The quantity a text names as a number, a space, and a unit. |
 | `koubou::tani::show(x, unit)` |  |  |  | show: The quantity as text in the unit named. |
 | `koubou::zairyou::sources` |  |  |  | sources: Every source a property cites, by key: what it is and where to read it. |
-| `koubou::zairyou::prop(v, unit, source, basis, verify)` |  |  |  |  |
-| `koubou::zairyou::exposure(salt, uv, service_max_c)` |  |  |  |  |
+| `koubou::zairyou::prop(v, unit, source, basis, verify)` |  |  |  | prop: One property of a material: its quantity, the source it cites, its basis, and whether it still waits to be checked. |
+| `koubou::zairyou::exposure(salt, uv, service_max_c)` |  |  |  | exposure: How a material stands sea air and sun, and the warmest it may get in degrees Celsius. |
 | `koubou::zairyou::dielectric(colour, roughness, ior, source, basis)` |  |  |  | dielectric: An opaque non-metal's OpenPBR appearance: its linear base colour, its roughness and its IOR. |
 | `koubou::zairyou::metal(colour, edge, roughness, source)` |  |  |  | metal: A metal's OpenPBR appearance: its reflectivity at normal incidence as the base colour, its edge tint as the specular colour, and its roughness. |
 | `koubou::zairyou::clear(ior, roughness, source)` |  |  |  | clear: A transparent dielectric's OpenPBR appearance: full transmission, its IOR and its roughness. |

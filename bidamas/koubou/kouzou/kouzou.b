@@ -28,6 +28,8 @@ use("retsu", [:find_first])
 
 @doc """
 rect: A solid rectangle b wide and h deep.
+
+    round(to(rect(q(100, "mm"), q(200, "mm"))[:area], "cm2")) #=> 200
 """
 def rect(b, h)
   {
@@ -42,6 +44,8 @@ end
 
 @doc """
 rect_tube: A rectangular hollow section b wide, h deep, of wall t.
+
+    round(to(rect_tube(q(40, "mm"), q(40, "mm"), q(2, "mm"))[:area], "mm2")) #=> 304
 """
 def rect_tube(b, h, t)
   outer = rect(b, h)
@@ -58,6 +62,8 @@ end
 
 @doc """
 round_tube: A round hollow section of outside diameter d and wall t.
+
+    round(to(round_tube(q(50, "mm"), q(3, "mm"))[:area], "mm2")) #=> 443
 """
 def round_tube(d, t)
   pi = 3.141592653589793
@@ -80,16 +86,28 @@ def round_tube(d, t)
   }
 end
 
+@doc """
+zero_line: No load along a line.
+
+    to(zero_line, "N/m") #=> 0.0
+"""
 def zero_line()
   q(0, "N/m")
 end
 
+@doc """
+zero_point: No load at a point.
+
+    to(zero_point, "N") #=> 0.0
+"""
 def zero_point()
   q(0, "N")
 end
 
 @doc """
 member: A member from a spec, with zero live loads, a long duration and the exposed moisture class by default.
+
+    member({material: :cumaru})[:support] #=> :simple
 """
 def member(spec)
   {
@@ -107,6 +125,8 @@ end
 
 @doc """
 own_weight: The member's self weight per length: the material's weight per volume times the section's area.
+
+    round(to(own_weight(member({material: :cumaru, section: rect(q(100, "mm"), q(100, "mm"))})), "N/m")) #=> 105
 """
 def own_weight(m)
   mul(self_weight(material(m[:material])), m[:section][:area])
@@ -114,6 +134,8 @@ end
 
 @doc """
 moment: The largest bending moment of line load w and point load p on a span under a support.
+
+    round(to(moment(:simple, q(4, "m"), q(2, "kN/m"), q(0, "N")), "kN*m")) #=> 4
 """
 def moment(support, span, w, p)
   if support == :cantilever
@@ -125,6 +147,8 @@ end
 
 @doc """
 shear: The largest shear force of line load w and point load p on a span under a support.
+
+    round(to(shear(:simple, q(4, "m"), q(2, "kN/m"), q(2, "kN")), "kN")) #=> 5
 """
 def shear(support, span, w, p)
   if support == :cantilever
@@ -136,6 +160,8 @@ end
 
 @doc """
 deflection: The largest deflection of line load w and point load p on a span of stiffness E I under a support.
+
+    round(to(deflection(:cantilever, q(1, "m"), q(0, "N/m"), q(3, "kN"), q(10, "GPa"), q(10_000_000, "mm4")), "mm")) #=> 10
 """
 def deflection(support, span, w, p, e, i)
   ei = mul(e, i)
@@ -148,6 +174,11 @@ def deflection(support, span, w, p, e, i)
   end
 end
 
+@doc """
+material_kind: Which of a code's strength rules a material's family follows.
+
+    material_kind(material(:cumaru)) #=> :timber
+"""
 def material_kind(mat)
   get(
     {
@@ -164,6 +195,11 @@ def material_kind(mat)
   )
 end
 
+@doc """
+strength_key: The property a material is designed from: what bends timber and glass, what yields metal, what tears polymer.
+
+    strength_key({family: :rebar}) #=> :yield_strength
+"""
 def strength_key(mat)
   get(
     {
@@ -179,11 +215,21 @@ def strength_key(mat)
   )
 end
 
+@doc """
+row: One check: demand over capacity, passing at 1 or less.
+
+    row(:bending, q(1, "MPa"), q(2, "MPa"))[:utilisation] #=> 0.5
+"""
 def row(name, demand, capacity)
   u = ratio(demand, capacity)
   {name:, demand:, capacity:, utilisation: u, pass: u <= 1}
 end
 
+@doc """
+kmod_for: A member's strength modification for load duration and moisture: timber's, and 1 for every other material.
+
+    kmod_for(:nbr, {family: :aluminium}, {}) #=> 1
+"""
 def kmod_for(family, mat, m)
   if mat[:family] == :timber
     kmod(family, m[:duration], m[:moisture])
@@ -194,6 +240,8 @@ end
 
 @doc """
 check: Every check of a member under a code family: bending, shear, deflection with creep, each a row with its utilisation.
+
+    check(member({material: :cumaru, section: rect(q(60, "mm"), q(160, "mm")), span: q(1, "m")}), :nbr)[:pass] #=> true
 """
 def check(m, family)
   mat = material(m[:material])
@@ -265,6 +313,8 @@ end
 
 @doc """
 buckling: The Euler check of a pin-ended column of length l under axial load n: n over the critical load divided by the steel or timber gamma.
+
+    buckling(:cumaru, rect(q(100, "mm"), q(100, "mm")), q(2, "m"), q(1, "kN"), :nbr)[:pass] #=> true
 """
 def buckling(material_name, section, l, n, family)
   mat = material(material_name)
@@ -285,6 +335,8 @@ end
 
 @doc """
 named: The check row named in a check result.
+
+    named({checks: [{name: :shear, pass: true}]}, :shear)[:pass] #=> true
 """
 def named(result, name)
   find_first((c) -> c[:name] == name, result[:checks])

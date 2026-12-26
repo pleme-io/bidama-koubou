@@ -23,6 +23,8 @@ use("retsu", %i[concat_lists flat_map])
 
 @doc """
 sites: Every site row by name.
+
+    sites[:nisia_floresta][:code] #=> :nbr
 """
 def sites()
   {
@@ -56,6 +58,8 @@ end
 
 @doc """
 site: The site row named; refuses an unknown site with `:kankyou_site`.
+
+    site(:nisia_floresta)[:caa] #=> :caa3
 """
 def site(name)
   s = get(sites, name)
@@ -67,17 +71,27 @@ end
 
 @doc """
 placements: The four placements a part can have at a site.
+
+    placements #=> [:indoor, :sheltered, :sun, :splash]
 """
 def placements()
   %i[indoor sheltered sun splash]
 end
 
+@doc """
+coated?: Whether a protection keeps sea air off the metal.
+
+    coated?(:galvanized) #=> true
+    coated?(:none) #=> false
+"""
 def coated?(protection)
   member?(protection, %i[coated galvanized painted])
 end
 
 @doc """
 exposure_refusals: `[kind, text]` refusals for a material at a placement on a site, a protection (`:none`, `:coated`, `:galvanized`, `:painted`) excusing sea-air corrosion; empty when the material stands there.
+
+    exposure_refusals(:pla, site(:nisia_floresta), :indoor, :none) #=> []
 """
 def exposure_refusals(material_name, s, placement, protection)
   m = material(material_name)
@@ -127,6 +141,8 @@ end
 
 @doc """
 temperature_swing: The range a part sees at a placement on a site: air range indoors or in shade, air minimum to surface maximum in sun.
+
+    round(to(temperature_swing(site(:nisia_floresta), :sun), "K")) #=> 44
 """
 def temperature_swing(s, placement)
   if member?(placement, %i[sun splash])
@@ -138,6 +154,8 @@ end
 
 @doc """
 thermal_movement: How far a length of a material grows over the site's swing at a placement.
+
+    round(to(thermal_movement(:steel, q(6, "m"), site(:nisia_floresta), :sun), "mm") * 1000) #=> 3168
 """
 def thermal_movement(material_name, length, s, placement)
   alpha = value(material(material_name), :thermal_expansion)
@@ -166,6 +184,8 @@ end
 
 @doc """
 moisture_movement: How far a width of timber swells tangentially across the site's humidity range: the tangential shrinkage per percent moisture below the 28% fibre saturation point, times the moisture swing.
+
+    to(moisture_movement(:cumaru, q(140, "mm"), site(:nisia_floresta)), "mm") > 2 #=> true
 """
 def moisture_movement(material_name, width, s)
   m = material(material_name)

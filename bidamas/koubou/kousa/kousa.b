@@ -23,6 +23,8 @@ use("retsu", %i[find_first last])
 
 @doc """
 size_steps: The ISO 286 size steps in millimetres, each `[above, up_to]`.
+
+    size_steps[0] #=> [0, 3]
 """
 def size_steps()
   [
@@ -44,6 +46,8 @@ end
 
 @doc """
 step_mean: The geometric mean of the size step a nominal size in millimetres falls in; refuses a size past 500 mm with `:kousa_size`.
+
+    round(step_mean(25) * 100) #=> 2324
 """
 def step_mean(mm)
   step = find_first((s) -> mm > s[0] and mm <= s[1], size_steps)
@@ -55,6 +59,8 @@ end
 
 @doc """
 tolerance_unit: ISO 286's tolerance unit i in micrometres for a nominal size in millimetres.
+
+    round(tolerance_unit(25) * 1000) #=> 1307
 """
 def tolerance_unit(mm)
   d = step_mean(mm)
@@ -99,6 +105,8 @@ end
 
 @doc """
 iso_limits: The `{nominal:, upper:, lower:}` of a size under an ISO 286 class such as `H7` or `g6`.
+
+    round(to(iso_limits(q(25, "mm"), "H7")[:upper], "mm") * 1000) #=> 21
 """
 def iso_limits(nominal, class_name)
   mm = to(nominal, "mm")
@@ -125,6 +133,8 @@ end
 
 @doc """
 symmetric: The `{nominal:, upper:, lower:}` of a size held to plus or minus a band.
+
+    round(to(symmetric(q(10, "mm"), q(1, "mm"))[:lower], "mm")) #=> -1
 """
 def symmetric(nominal, band)
   {nominal:, upper: band, lower: scale(band, -1)}
@@ -156,6 +166,8 @@ end
 
 @doc """
 processes: The tolerance a process holds on a dimension: a fixed band plus a share of the size.
+
+    processes[:cnc][:share] #=> 0.0
 """
 def processes()
   {
@@ -189,6 +201,8 @@ end
 
 @doc """
 process_band: The plus-or-minus band a process holds on a size; refuses an unknown process with `:kousa_process`.
+
+    round(to(process_band(:carpentry, q(2, "m")), "mm")) #=> 1
 """
 def process_band(process, nominal)
   p = get(processes, process)
@@ -203,6 +217,8 @@ end
 
 @doc """
 clearance: The `{min:, max:, kind:}` clearance of a pair: min the smallest hole on the largest shaft, kind `:clearance`, `:transition` or `:interference`.
+
+    clearance({hole: symmetric(q(12, "mm"), q(1, "mm")), shaft: symmetric(q(9, "mm"), q(1, "mm"))})[:kind] #=> :clearance
 """
 def clearance(pair)
   h = pair[:hole]
@@ -226,6 +242,8 @@ end
 
 @doc """
 fit_refusals: `[[:kousa_fit, text]]` when a pair's worst case runs under a required minimum clearance; empty when it holds.
+
+    fit_refusals({hole: symmetric(q(12, "mm"), q(1, "mm")), shaft: symmetric(q(8, "mm"), q(1, "mm"))}, q(1, "mm")) #=> []
 """
 def fit_refusals(pair, required)
   c = clearance(pair)
@@ -243,6 +261,8 @@ end
 
 @doc """
 hole_for: The nominal hole a process should be told to make so that a shaft of nominal size, both made by that process, always clears by the required gap.
+
+    round(to(hole_for(q(20, "mm"), :carpentry, q(1, "mm")), "mm")) #=> 23
 """
 def hole_for(shaft, process, required)
   band = process_band(process, shaft)

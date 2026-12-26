@@ -26,6 +26,8 @@ use("retsu", [:find_first])
 
 @doc """
 sources: Every source a property cites, by key: what it is and where to read it.
+
+    starts_with?(sources[:lpf], "IBAMA/LPF") #=> true
 """
 def sources()
   {
@@ -44,10 +46,20 @@ def sources()
   }
 end
 
+@doc """
+prop: One property of a material: its quantity, the source it cites, its basis, and whether it still waits to be checked.
+
+    prop(12, "GPa", :nbr7190, :mean, true)[:basis] #=> :mean
+"""
 def prop(v, unit, source, basis, verify)
   {q: q(v, unit), source:, basis:, verify:}
 end
 
+@doc """
+exposure: How a material stands sea air and sun, and the warmest it may get in degrees Celsius.
+
+    exposure(:good, :poor, 65)[:uv] #=> :poor
+"""
 def exposure(salt, uv, service_max_c)
   {salt:, uv:, service_max: q(service_max_c, "degC")}
 end
@@ -55,7 +67,7 @@ end
 @doc """
 dielectric: An opaque non-metal's OpenPBR appearance: its linear base colour, its roughness and its IOR.
 
-    dielectric([0.5, 0.5, 0.5], 0.4, 1.5, :cab_estimate, :estimate)[:params][:base_metalness] == 0.0
+    dielectric([0.5, 0.5, 0.5], 0.4, 1.5, :cab_estimate, :estimate)[:params][:base_metalness] #=> 0.0
 """
 def dielectric(colour, roughness, ior, source, basis)
   {
@@ -73,6 +85,8 @@ end
 
 @doc """
 metal: A metal's OpenPBR appearance: its reflectivity at normal incidence as the base colour, its edge tint as the specular colour, and its roughness.
+
+    metal([0.5, 0.5, 0.5], [1.0, 1.0, 1.0], 0.3, :physicallybased)[:params][:base_metalness] #=> 1.0
 """
 def metal(colour, edge, roughness, source)
   {
@@ -90,6 +104,8 @@ end
 
 @doc """
 clear: A transparent dielectric's OpenPBR appearance: full transmission, its IOR and its roughness.
+
+    clear(1.52, 0.0, :physicallybased)[:params][:specular_ior] #=> 1.52
 """
 def clear(ior, roughness, source)
   {
@@ -108,6 +124,8 @@ end
 
 @doc """
 materials: Every material row.
+
+    count(materials) > 5 #=> true
 """
 def materials()
   [
@@ -341,6 +359,8 @@ end
 
 @doc """
 material_names: The names of every material row.
+
+    member?(:cumaru, material_names) #=> true
 """
 def material_names()
   map((m) -> m[:name], materials)
@@ -348,6 +368,8 @@ end
 
 @doc """
 material: The row of the material named; refuses an unknown name with `:zairyou_material`.
+
+    material(:cumaru)[:family] #=> :timber
 """
 def material(name)
   m = find_first((row) -> row[:name] == name, materials)
@@ -362,6 +384,8 @@ end
 
 @doc """
 property: The property record (quantity, source, basis, verify) a row holds; refuses one it lacks with `:zairyou_property`.
+
+    property(material(:cumaru), :density)[:source] #=> :wooddb
 """
 def property(m, key)
   p = get(m[:props], key)
@@ -376,6 +400,8 @@ end
 
 @doc """
 value: The quantity of a property a row holds.
+
+    to(value(material(:cumaru), :density), "kg/m3") #=> 1075.0
 """
 def value(m, key)
   property(m, key)[:q]
@@ -384,7 +410,7 @@ end
 @doc """
 appearance: The OpenPBR parameters a material looks like by default (`base_color` linear, `base_metalness`, `specular_roughness`, `specular_ior`, and `specular_color` or `transmission_weight` where they apply), with the source of its colour and IOR; the roughness is a typical finish, an estimate. Refuses an unknown name with `:zairyou_material`.
 
-    appearance(:glass_tempered)[:transmission_weight] == 1.0
+    appearance(:steel)[:base_metalness] #=> 1.0
 """
 def appearance(name)
   material(name)[:appearance][:params]
@@ -392,6 +418,8 @@ end
 
 @doc """
 unverified: Every `[material, property]` whose value still waits on its primary source, an appearance as `[material, :appearance]`.
+
+    count(unverified) > 0 #=> true
 """
 def unverified()
   retsu::flat_map(
@@ -431,6 +459,8 @@ end
 
 @doc """
 self_weight: The weight per volume of a material, its density times standard gravity.
+
+    round(to(self_weight(material(:cumaru)), "kN/m3") * 10) #=> 105
 """
 def self_weight(m)
   koubou::tani::mul(value(m, :density), q(9.80665, "m/s2"))

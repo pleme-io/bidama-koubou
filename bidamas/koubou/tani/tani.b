@@ -21,6 +21,8 @@ use("retsu", %i[find_first size])
 
 @doc """
 dims_of: The exponent vector of length l, mass m, time t, current i and temperature k.
+
+    dims_of(1, 0, -1, 0, 0) #=> [1, 0, -1, 0, 0, 0, 0]
 """
 def dims_of(l, m, t, i, k)
   [l, m, t, i, k, 0, 0]
@@ -28,6 +30,8 @@ end
 
 @doc """
 unit_rows: Every unit tani knows, as `[name, factor, dims, offset]`.
+
+    unit_rows[0][0] #=> "1"
 """
 def unit_rows()
   none = dims_of(0, 0, 0, 0, 0)
@@ -119,6 +123,8 @@ end
 
 @doc """
 unit_row: The row of the unit named; refuses an unknown name with `:tani_unit`.
+
+    unit_row("km")[1] #=> 1000.0
 """
 def unit_row(name)
   r = find_first((row) -> row[0] == name, unit_rows)
@@ -149,6 +155,8 @@ end
 
 @doc """
 to: The quantity's value in the unit named; refuses a unit of another dimension.
+
+    to(q(2, "km"), "m") #=> 2000.0
 """
 def to(x, unit)
   r = unit_row(unit)
@@ -174,6 +182,11 @@ def dims_text(d)
   end
 end
 
+@doc """
+dim_term: One base symbol with its exponent; empty at 0, bare at 1.
+
+    dim_term("T", -2) #=> "T^-2"
+"""
 def dim_term(symbol, e)
   if e == 0
     ""
@@ -186,6 +199,8 @@ end
 
 @doc """
 require_same: nil when two dimension vectors agree; refuses otherwise with `:tani_dimension`, naming what was attempted.
+
+    require_same([1], [1], "add") #=> nil
 """
 def require_same(a, b, what)
   if a != b
@@ -205,6 +220,8 @@ end
 
 @doc """
 add: The sum of two quantities of one dimension.
+
+    to(add(q(1, "m"), q(500, "mm")), "m") #=> 1.5
 """
 def add(a, b)
   require_same(a[:d], b[:d], "add")
@@ -213,6 +230,8 @@ end
 
 @doc """
 sub: The difference of two quantities of one dimension.
+
+    to(sub(q(2, "m"), q(500, "mm")), "m") #=> 1.5
 """
 def sub(a, b)
   require_same(a[:d], b[:d], "sub")
@@ -221,6 +240,8 @@ end
 
 @doc """
 mul: The product of two quantities; their dimensions add.
+
+    to(mul(q(2, "m"), q(3, "m")), "m2") #=> 6.0
 """
 def mul(a, b)
   si(a[:v] * b[:v], map((p) -> p[0] + p[1], retsu::zip(a[:d], b[:d])))
@@ -228,6 +249,8 @@ end
 
 @doc """
 div: The quotient of two quantities; their dimensions subtract.
+
+    to(div(q(6, "m2"), q(3, "m")), "m") #=> 2.0
 """
 def div(a, b)
   si(a[:v] / b[:v], map((p) -> p[0] - p[1], retsu::zip(a[:d], b[:d])))
@@ -265,6 +288,8 @@ end
 
 @doc """
 root: The square root of a quantity whose exponents are all even; refuses an odd exponent with `:tani_dimension`.
+
+    to(root(q(9, "m2")), "m") #=> 3.0
 """
 def root(a)
   odd = filter((e) -> e % 2 != 0, a[:d])
@@ -286,6 +311,8 @@ end
 
 @doc """
 number: The plain value of a dimensionless quantity.
+
+    number(q(3, "1")) #=> 3.0
 """
 def number(a)
   require_same(a[:d], dims_of(0, 0, 0, 0, 0), "number")
@@ -304,6 +331,8 @@ end
 
 @doc """
 qmax: The larger of two quantities of one dimension.
+
+    to(qmax(q(1, "m"), q(20, "mm")), "m") #=> 1.0
 """
 def qmax(a, b)
   if lt?(a, b)
@@ -315,6 +344,8 @@ end
 
 @doc """
 qmin: The smaller of two quantities of one dimension.
+
+    to(qmin(q(1, "m"), q(2, "m")), "m") #=> 1.0
 """
 def qmin(a, b)
   if lt?(a, b)
@@ -326,6 +357,8 @@ end
 
 @doc """
 total: The sum of a non-empty list of quantities of one dimension.
+
+    to(total([q(1, "m"), q(2, "m")]), "m") #=> 3.0
 """
 def total(xs)
   reduce(add, xs)
