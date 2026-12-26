@@ -452,3 +452,15 @@ test "text: parse and show round-trip, and the dimension text names the bases"
   assert dims_text(q(1, "%")[:d]) == "1"
   assert dims_text(q(1, "1/K")[:d]) == "K^-1"
 end
+
+test "every unit is named once and reads its own row, and a symbol shows its exponent"
+  assert unit_names == map((r) -> r[0], unit_rows)
+  assert not any?(
+    (n) -> count(filter((m) -> m == n, unit_names)) > 1,
+    unit_names
+  )
+  assert unit_row("cm")[2] == dims_of(1, 0, 0, 0, 0)
+  assert map((e) -> dim_term("L", e), [0, 1, 3]) == ["", "L", "L^3"]
+  assert si(4, dims_of(0, 1, 0, 0, 0)) == q(4, "kg")
+  assert raised(() -> require_same([1], [2], "add")) == :tani_dimension
+end

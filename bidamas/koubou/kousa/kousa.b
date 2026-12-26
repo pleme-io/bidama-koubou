@@ -317,3 +317,10 @@ test "an FDM pin in an FDM hole: the naive hole binds, the suggested hole clears
   assert raised(() -> process_band(:laser, pin)) == :kousa_process
   assert last(size_steps)[1] == 500
 end
+
+test "the tolerance unit is the standard's formula, and every process cites its band"
+  d = step_mean(100)
+  assert near(tolerance_unit(100), 0.45 * real_power(d, 1 / 3) + 0.001 * d)
+  assert tolerance_unit(100) > tolerance_unit(10)
+  assert not any?((p) -> p[1][:source] == "", map_entries(processes))
+end

@@ -527,3 +527,16 @@ test "metals are metals, glass transmits, and wood is an opaque dielectric"
   assert material(:concrete_c30)[:appearance][:basis] == :measured
   assert material(:cumaru)[:appearance][:basis] == :estimate
 end
+
+test "a property carries its source and basis, and an appearance says whether light passes, reflects or scatters"
+  p = prop(7850, "kg/m3", :nbr8800, :nominal, false)
+  assert [p[:source], p[:basis], p[:verify]] == [:nbr8800, :nominal, false]
+  assert property(material(:steel), :density)[:q][:d] == p[:q][:d]
+  assert not get(sources, property(material(:steel), :density)[:source]).nil?
+  assert to(exposure(:fair, :good, 80)[:service_max], "degC") > 79
+  scatters = dielectric([0.2, 0.2, 0.2], 0.6, 1.4, :cab_estimate, :estimate)
+  shines = metal([0.9, 0.9, 0.9], [1.0, 1.0, 1.0], 0.2, :physicallybased)
+  passes = clear(1.5, 0.1, :physicallybased)
+  assert scatters[:params][:base_metalness] < shines[:params][:base_metalness]
+  assert passes[:params][:transmission_weight] == 1.0
+end

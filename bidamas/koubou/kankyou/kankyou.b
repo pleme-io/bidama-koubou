@@ -239,3 +239,9 @@ test "timber's moisture: the Wood Handbook curve, and a cumaru board's seasonal 
     () -> moisture_movement(:steel, q(1, "m"), site(:nisia_floresta))
   ) == :kankyou_family
 end
+
+test "each site names its sources, and only a covered metal is kept from the sea air"
+  assert not any?((s) -> count(s[1][:sources]) == 0, map_entries(sites))
+  assert filter(coated?, %i[none coated galvanized painted bare]) ==
+    %i[coated galvanized painted]
+end

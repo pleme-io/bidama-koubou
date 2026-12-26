@@ -378,3 +378,10 @@ test "ranges: a stair riser and a seat height"
   assert within(:nbr, :seat, :height, q(0.42, "m")) == true
   assert within(:us, :stair, :riser, q(190, "mm")) == true
 end
+
+test "every family names its sources, and a missing sub-key is refused by name"
+  assert map((f) -> f[0], map_entries(families)) == %i[eurocode nbr us]
+  assert not any?((f) -> count(f[1][:sources]) == 0, map_entries(families))
+  assert entry(:us, :deflection, :steel) == 240
+  assert raised(() -> entry(:us, :deflection, :glass)) == :kikaku_missing
+end

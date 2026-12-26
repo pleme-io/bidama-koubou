@@ -353,3 +353,18 @@ test "a seat board laid flat is rated flat: the on-edge board that passes on edg
   tube_row = first(steel_stock)
   assert laid_flat([tube_row]) == [tube_row]
 end
+
+test "a stock row's section has its own outside size, and the binding check is the highest"
+  assert near(to(timber(6, 12)[:section][:area], "cm2"), 72)
+  assert near(to(tube(80, 40, 2)[:section][:area], "mm2"), 80 * 40 - 76 * 36)
+  assert to(pipe(50.8, 1.5)[:section][:depth], "mm") > 50
+  checks = [
+    {name: :bending, utilisation: 0.9},
+    {name: :shear, utilisation: 0.3},
+    {name: :deflection, utilisation: 0.7}
+  ]
+  assert governing({checks:})[:name] == :bending
+  weak = rate({material: :cumaru, span: q(6, "m")}, :nbr, timber(1.5, 5))
+  assert weak[:pass] == false
+  assert weak[:utilisation] > 1
+end

@@ -484,3 +484,20 @@ test "a member's own weight is density times gravity times area"
   )
   assert near(to(own_weight(m), "N/m"), 1075 * 9.80665 * 0.01) == true
 end
+
+test "a material's rules come from its family, and only timber is weakened by load duration and damp"
+  assert map(material_kind, [{family: :rebar}, {family: :glass}]) ==
+    %i[steel polymer]
+  assert strength_key({family: :timber}) == :bending_strength
+  assert strength_key({family: :concrete}).nil?
+  wet = {duration: :short, moisture: :wet}
+  assert near(kmod_for(:nbr, {family: :timber}, wet), 0.9 * 0.8)
+  assert kmod_for(:nbr, {family: :rebar}, wet) == 1
+end
+
+test "a check passes at its capacity and fails past it, and no load is none"
+  full = row(:shear, q(5, "MPa"), q(5, "MPa"))
+  over = row(:shear, q(6, "MPa"), q(5, "MPa"))
+  assert [full[:pass], over[:pass]] == [true, false]
+  assert to(shear(:simple, q(4, "m"), zero_line, zero_point), "N") == 0.0
+end
